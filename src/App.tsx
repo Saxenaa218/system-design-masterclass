@@ -13,6 +13,7 @@ import { NewsfeedFanoutVisualizer } from './components/visualizers/NewsfeedFanou
 import { OrderBookVisualizer } from './components/visualizers/OrderBookVisualizer';
 import { QuizModal } from './components/quiz/QuizModal';
 import { InterviewWhiteboardModal } from './components/interview/InterviewWhiteboardModal';
+import { AskAISelection, ContextualAIChatDrawer, SelectionContext } from './components/ai/ContextualAI';
 
 import {
   Layers,
@@ -73,6 +74,7 @@ export const App: React.FC = () => {
   const [showInterviewModal, setShowInterviewModal] = useState<boolean>(false);
   const [showEstimatorModal, setShowEstimatorModal] = useState<boolean>(false);
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [askAIRequest, setAskAIRequest] = useState<{ selection: string; context: SelectionContext } | null>(null);
 
   // Sync theme with document root & local storage
   useEffect(() => {
@@ -93,6 +95,19 @@ export const App: React.FC = () => {
   const activeChapterQuizzes = useMemo(() => {
     return QUIZZES.filter(q => q.chapterId === activeChapter.id);
   }, [activeChapter]);
+
+  const activeTabLabel = {
+    architecture: 'Visual Architecture & Flow',
+    lab: 'Interactive Simulation Lab',
+    deepdive: 'Deep Dive & Schemas',
+    tradeoffs: 'Trade-off Matrix'
+  }[activeTab];
+
+  const aiFallbackContext = useMemo<SelectionContext>(() => ({
+    chapter: `Chapter ${activeChapter.number}: ${activeChapter.title}`,
+    tab: activeTabLabel,
+    section: 'Current module content'
+  }), [activeChapter, activeTabLabel]);
 
   // Filtered Chapters for Sidebar
   const filteredChapters = useMemo(() => {
@@ -470,9 +485,9 @@ export const App: React.FC = () => {
         ) : null}
 
         {/* Main Content Blueprint Stage */}
-        <main className="app-main" style={{ flex: 1, padding: '36px', maxWidth: '1200px', margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '22px' }}>
+        <main className="app-main" data-ai-section="Current module content" style={{ flex: 1, padding: '36px', maxWidth: '1200px', margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '22px' }}>
           {/* Chapter Header Banner */}
-          <div className="workbench-panel chapter-hero" style={{ padding: '26px 30px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <div className="workbench-panel chapter-hero" data-ai-section="Module overview" style={{ padding: '26px 30px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div className="chapter-hero-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '14px' }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
@@ -556,23 +571,25 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
 
           {/* Tab 1: Visual Architecture Diagram */}
           {activeTab === 'architecture' && (
-            <InteractiveArchitectureDiagram
-              nodes={activeChapter.architectureNodes}
-              edges={activeChapter.architectureEdges}
-              flowSteps={activeChapter.flowSteps}
-            />
+            <section data-ai-section="Visual Architecture & Flow">
+              <InteractiveArchitectureDiagram
+                nodes={activeChapter.architectureNodes}
+                edges={activeChapter.architectureEdges}
+                flowSteps={activeChapter.flowSteps}
+              />
+            </section>
           )}
 
           {/* Tab 2: Interactive Simulation Lab */}
           {activeTab === 'lab' && (
-            <div>{renderActiveLab()}</div>
+            <section data-ai-section="Interactive Simulation Lab">{renderActiveLab()}</section>
           )}
 
           {/* Tab 3: Deep Dive Topics */}
           {activeTab === 'deepdive' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {activeChapter.deepDiveTopics.map((topic, i) => (
-                <div key={i} className="workbench-panel content-card" style={{ padding: '22px 26px' }}>
+                <div key={i} className="workbench-panel content-card" data-ai-section={topic.title} style={{ padding: '22px 26px' }}>
                   <h4 style={{ fontSize: '17px', color: 'var(--text-primary)', marginBottom: '10px' }}>
                     {topic.title}
                   </h4>
@@ -607,7 +624,7 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
           {activeTab === 'tradeoffs' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               {activeChapter.tradeoffs.map((t, idx) => (
-                <div key={idx} className="workbench-panel content-card" style={{ padding: '22px 26px' }}>
+                <div key={idx} className="workbench-panel content-card" data-ai-section={`${t.approachA} vs ${t.approachB}`} style={{ padding: '22px 26px' }}>
                   <h4 style={{ fontSize: window.innerWidth < 480 ? '15px' : '17px', color: 'var(--text-primary)', marginBottom: '14px' }}>
                     {t.approachA} vs {t.approachB}
                   </h4>
@@ -698,6 +715,11 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
           </div>
         </div>
       )}
+
+      <AskAISelection context={aiFallbackContext} onAsk={(selection, context) => setAskAIRequest({ selection, context })} />
+      <ContextualAIChatDrawer request={askAIRequest} onOpenChange={(open) => {
+        if (!open) setAskAIRequest(null);
+      }} />
     </div>
   );
 };
