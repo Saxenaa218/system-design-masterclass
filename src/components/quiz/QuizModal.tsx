@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { QuizQuestion } from '../../types';
 import confetti from 'canvas-confetti';
-import { CheckCircle2, XCircle, Award, ArrowRight, RotateCcw, Sparkles } from 'lucide-react';
+import { CheckCircle2, XCircle, Award, ArrowRight, RotateCcw, Sparkles, X } from 'lucide-react';
 
 interface Props {
   questions: QuizQuestion[];
@@ -19,7 +19,7 @@ export const QuizModal: React.FC<Props> = ({ questions, chapterTitle, onClose, o
 
   if (questions.length === 0) {
     return (
-      <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
+      <div className="modal-overlay">
         <div className="glass-panel" style={{ padding: '30px', maxWidth: '450px', textAlign: 'center' }}>
           <h3>No Quizzes Yet</h3>
           <p style={{ marginTop: '10px' }}>Quizzes for this specific chapter are coming soon!</p>
@@ -66,13 +66,16 @@ export const QuizModal: React.FC<Props> = ({ questions, chapterTitle, onClose, o
   };
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '20px' }}>
-      <div className="glass-panel" style={{ maxWidth: '600px', width: '100%', padding: '28px', position: 'relative', border: '1px solid var(--border-glow)', boxShadow: 'var(--glow-indigo)' }}>
+    <div className="modal-overlay">
+      <div className="workbench-panel quiz-modal-card">
         <button
           onClick={onClose}
-          style={{ position: 'absolute', top: '16px', right: '18px', background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '18px', cursor: 'pointer' }}
+          className="btn btn-ghost btn-icon btn-sm"
+          style={{ position: 'absolute', top: '14px', right: '14px' }}
+          title="Close quiz"
+          aria-label="Close quiz"
         >
-          ✕
+          <X size={16} />
         </button>
 
         {!isFinished ? (

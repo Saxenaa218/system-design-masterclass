@@ -174,14 +174,14 @@ export const ConsistentHashingVisualizer: React.FC = () => {
       </div>
 
       {/* Main Visualizer Stage */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 420px) 1fr', gap: '20px' }}>
+      <div className="visualizer-grid-2col">
         {/* Ring SVG Stage */}
         <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
           <span className="badge badge-indigo" style={{ position: 'absolute', top: '15px', left: '15px' }}>
             360° Circular Hash Ring
           </span>
 
-          <svg width="400" height="400" viewBox="0 0 400 400" style={{ overflow: 'visible' }}>
+          <svg viewBox="0 0 400 400" className="consistent-hash-ring-svg" style={{ width: '100%', maxWidth: '380px', height: 'auto', display: 'block' }}>
             <defs>
               <radialGradient id="ringGlow" cx="50%" cy="50%" r="50%">
                 <stop offset="70%" stopColor="#0f172a" stopOpacity="0.8" />

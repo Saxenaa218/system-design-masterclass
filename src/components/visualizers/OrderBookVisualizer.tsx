@@ -100,8 +100,8 @@ export const OrderBookVisualizer: React.FC = () => {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
       {/* Top Ticker Bar */}
-      <div className="glass-panel" style={{ padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+      <div className="glass-panel" style={{ padding: '14px 20px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '15px', flexWrap: 'wrap' }}>
           <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--text-primary)' }}>AAPL / USD</span>
           <span style={{ fontSize: '18px', fontWeight: 800, color: 'var(--accent-emerald)' }}>${bestBid.toFixed(2)}</span>
           <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Spread: ${spread}</span>
@@ -113,7 +113,7 @@ export const OrderBookVisualizer: React.FC = () => {
       </div>
 
       {/* Main Order Book & Order Form Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 320px) 1fr minmax(220px, 260px)', gap: '20px' }}>
+      <div className="orderbook-grid">
         {/* Order Entry Form */}
         <div className="glass-panel" style={{ padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <h4 style={{ fontSize: '14px', color: 'var(--text-primary)' }}>Order Entry (FIX)</h4>

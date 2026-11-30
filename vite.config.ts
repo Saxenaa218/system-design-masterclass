@@ -1,6 +1,11 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
-import { createTutorStream, parseTutorRequest } from './ai.server'
+import tailwindcss from '@tailwindcss/vite'
+import askAIHandler from './api/ask-ai'
+import googleSignInHandler from './api/auth/google'
+import googleCallbackHandler from './api/auth/google/callback'
+import currentUserHandler from './api/auth/me'
+import logoutHandler from './api/auth/logout'
 
 const readRequestBody = async (request: AsyncIterable<Uint8Array>) => {
   const chunks: Uint8Array[] = []
@@ -8,48 +13,49 @@ const readRequestBody = async (request: AsyncIterable<Uint8Array>) => {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-const askAIPlugin = (environment: Record<string, string>) => ({
-  name: 'ask-ai-endpoint',
+const appApiPlugin = (environment: Record<string, string>) => ({
+  name: 'app-api-endpoints',
   configureServer(server: import('vite').ViteDevServer) {
-    server.middlewares.use('/api/ask-ai', async (request, response) => {
-      if (request.method !== 'POST') {
-        response.statusCode = 405
-        response.setHeader('Allow', 'POST')
-        response.end(JSON.stringify({ error: 'Method not allowed.' }))
+    server.middlewares.use((request, response, next) => {
+      const pathname = new URL(request.url || '', 'http://localhost').pathname
+      const developmentEnvironment = { ...environment, NODE_ENV: 'development' }
+      const handler = pathname === '/api/auth/google'
+        ? googleSignInHandler
+        : pathname === '/api/auth/google/callback'
+          ? googleCallbackHandler
+          : pathname === '/api/auth/me'
+            ? currentUserHandler
+            : pathname === '/api/auth/logout'
+              ? logoutHandler
+              : pathname === '/api/ask-ai'
+                ? askAIHandler
+                : null
+
+      if (!handler) {
+        next()
         return
       }
 
-      try {
-        const payload = parseTutorRequest(await readRequestBody(request))
-        if (!payload) {
-          response.statusCode = 400
-          response.end(JSON.stringify({ error: 'Invalid chat request.' }))
-          return
+      void (async () => {
+        if (pathname === '/api/ask-ai') {
+          try {
+            ;(request as typeof request & { body?: unknown }).body = await readRequestBody(request)
+          } catch {
+            response.statusCode = 400
+            response.setHeader('Content-Type', 'application/json')
+            response.end(JSON.stringify({ error: 'Invalid JSON request body.' }))
+            return
+          }
         }
-
-        const stream = await createTutorStream(payload, environment)
-        response.statusCode = 200
-        response.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
-        response.setHeader('Cache-Control', 'no-cache, no-transform')
-        response.setHeader('Connection', 'keep-alive')
-        response.flushHeaders()
-
-        const reader = stream.getReader()
-        request.on('close', () => reader.cancel())
-        while (true) {
-          const { done, value } = await reader.read()
-          if (done) break
-          response.write(value)
+        await handler(request, response, developmentEnvironment)
+      })().catch(error => {
+        console.error('Local API request failed:', error)
+        if (!response.headersSent) {
+          response.statusCode = 500
+          response.setHeader('Content-Type', 'application/json')
         }
-        response.end()
-      } catch (error) {
-        console.error('Ask AI request failed:', error)
-        response.statusCode = 500
-        response.setHeader('Content-Type', 'application/json')
-        response.end(JSON.stringify({
-              error: error instanceof Error ? error.message : 'Unable to reach OpenRouter.'
-        }))
-      }
+        response.end(JSON.stringify({ error: 'Local API request failed.' }))
+      })
     })
   }
 })
@@ -59,7 +65,7 @@ export default defineConfig(({ mode }) => {
   const environment = loadEnv(mode, process.cwd(), '')
 
   return {
-    plugins: [react(), askAIPlugin(environment)],
+    plugins: [tailwindcss(), react(), appApiPlugin(environment)],
     server: {
       port: 5173,
       host: true

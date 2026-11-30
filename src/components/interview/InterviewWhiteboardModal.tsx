@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Clock, Play, Pause, RotateCcw, CheckSquare, Square, FileText, Sparkles, ShieldAlert } from 'lucide-react';
+import { Clock, Play, Pause, RotateCcw, CheckSquare, Square, FileText, Sparkles, X } from 'lucide-react';
 
 interface Props {
   onClose: () => void;
@@ -74,13 +74,13 @@ export const InterviewWhiteboardModal: React.FC<Props> = ({ onClose }) => {
   ];
 
   return (
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '20px' }}>
-      <div className="glass-panel" style={{ maxWidth: '900px', width: '100%', maxHeight: '90vh', overflowY: 'auto', padding: '24px', display: 'flex', flexDirection: 'column', gap: '20px', border: '1px solid var(--border-glow)' }}>
+    <div className="modal-overlay">
+      <div className="workbench-panel interview-modal">
         {/* Header & Timer Bar */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '15px' }}>
           <div>
             <h3 style={{ fontSize: '18px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Sparkles size={20} color="var(--accent-indigo)" />
+              <Sparkles size={20} color="var(--signal-cyan)" />
               System Design 45-Minute Interview Sandbox
             </h3>
             <p style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
@@ -88,33 +88,33 @@ export const InterviewWhiteboardModal: React.FC<Props> = ({ onClose }) => {
             </p>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'rgba(0,0,0,0.4)', padding: '8px 14px', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-glass)' }}>
-              <Clock size={18} color="var(--accent-cyan)" />
-              <span style={{ fontSize: '20px', fontWeight: 800, fontFamily: 'var(--font-mono)', color: secondsLeft < 300 ? 'var(--accent-rose)' : 'var(--text-primary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div className="interview-timer-badge">
+              <Clock size={16} color="var(--signal-cyan)" />
+              <span style={{ fontSize: '18px', fontWeight: 800, fontFamily: 'var(--font-mono)', color: secondsLeft < 300 ? 'var(--signal-rose)' : 'var(--text-primary)' }}>
                 {timeStr}
               </span>
             </div>
 
-            <button className="btn btn-secondary" onClick={() => setIsRunning(!isRunning)} style={{ padding: '8px 12px' }}>
-              {isRunning ? <Pause size={16} /> : <Play size={16} />}
+            <button className="btn btn-secondary btn-icon btn-sm" onClick={() => setIsRunning(!isRunning)} title={isRunning ? 'Pause timer' : 'Start timer'}>
+              {isRunning ? <Pause size={15} /> : <Play size={15} />}
             </button>
-            <button className="btn btn-secondary" onClick={() => { setIsRunning(false); setSecondsLeft(45 * 60); }} style={{ padding: '8px 12px' }}>
-              <RotateCcw size={16} />
+            <button className="btn btn-secondary btn-icon btn-sm" onClick={() => { setIsRunning(false); setSecondsLeft(45 * 60); }} title="Reset timer">
+              <RotateCcw size={15} />
             </button>
-            <button onClick={onClose} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: '20px', cursor: 'pointer', marginLeft: '10px' }}>
-              ✕
+            <button className="btn btn-ghost btn-icon btn-sm" onClick={onClose} title="Close">
+              <X size={16} />
             </button>
           </div>
         </div>
 
         {/* 2-Column Layout: Checklist & Scratchpad */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr', gap: '20px' }}>
+        <div className="interview-grid-2col">
           {/* 4-Step Checklist */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {STEPS.map((step) => (
-              <div key={step.id} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', padding: '14px' }}>
-                <h4 style={{ fontSize: '13px', color: 'var(--accent-indigo-light)', marginBottom: '8px' }}>
+              <div key={step.id} className="interview-step-card">
+                <h4 style={{ fontSize: '13px', fontWeight: 700, color: 'var(--signal-cyan)', marginBottom: '8px', letterSpacing: '-0.01em' }}>
                   {step.title}
                 </h4>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -125,9 +125,9 @@ export const InterviewWhiteboardModal: React.FC<Props> = ({ onClose }) => {
                       <div
                         key={key}
                         onClick={() => toggleStep(key)}
-                        style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12px', color: done ? 'var(--text-dim)' : 'var(--text-secondary)', cursor: 'pointer', textDecoration: done ? 'line-through' : 'none' }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '12.5px', color: done ? 'var(--text-dim)' : 'var(--text-secondary)', cursor: 'pointer', textDecoration: done ? 'line-through' : 'none' }}
                       >
-                        {done ? <CheckSquare size={14} color="var(--accent-emerald)" /> : <Square size={14} color="var(--text-muted)" />}
+                        {done ? <CheckSquare size={14} color="var(--signal-emerald)" /> : <Square size={14} color="var(--text-muted)" />}
                         <span>{item}</span>
                       </div>
                     );
@@ -139,26 +139,20 @@ export const InterviewWhiteboardModal: React.FC<Props> = ({ onClose }) => {
 
           {/* Candidate Scratchpad */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
-              <FileText size={16} color="var(--accent-cyan)" /> Live Candidate Notes Scratchpad
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                <FileText size={16} color="var(--signal-cyan)" /> Live Candidate Notes Scratchpad
+              </div>
+              <span style={{ fontSize: '11px', fontFamily: 'var(--font-mono)', color: 'var(--text-muted)' }}>
+                Markdown supported
+              </span>
             </div>
             <textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              style={{
-                flex: 1,
-                minHeight: '340px',
-                background: '#080c14',
-                border: '1px solid var(--border-glass)',
-                borderRadius: 'var(--radius-md)',
-                padding: '14px',
-                color: 'var(--text-secondary)',
-                fontFamily: 'var(--font-mono)',
-                fontSize: '12px',
-                lineHeight: 1.6,
-                outline: 'none',
-                resize: 'none'
-              }}
+              className="interview-scratchpad"
+              placeholder="Take requirements, estimations, architecture notes here..."
+              spellCheck={false}
             />
           </div>
         </div>

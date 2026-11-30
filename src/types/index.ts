@@ -52,6 +52,13 @@ export interface KeyTakeaway {
   icon?: string;
 }
 
+export interface ResourceItem {
+  title: string;
+  url: string;
+  type?: 'paper' | 'article' | 'video' | 'code' | 'docs';
+  authorOrSource?: string;
+}
+
 export interface Chapter {
   id: number;
   slug: string;
@@ -89,6 +96,7 @@ export interface Chapter {
   }[];
   tradeoffs: TradeoffItem[];
   keyTakeaways: KeyTakeaway[];
+  resources?: ResourceItem[];
   hasInteractiveLab?: boolean;
   labType?: 
     | 'scaling'

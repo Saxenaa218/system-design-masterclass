@@ -61,24 +61,33 @@ export const InteractiveArchitectureDiagram: React.FC<Props> = ({ nodes, edges, 
 
   const renderDiagramStage = (fullscreen = false) => (
     <div
+      className={`diagram-stage-grid ${selectedNode ? 'has-selected-node' : ''}`}
       style={{
-        display: 'grid',
-        gridTemplateColumns: selectedNode ? 'minmax(0, 1fr) minmax(280px, 320px)' : 'minmax(0, 1fr)',
-        gap: '16px',
         minHeight: fullscreen ? 0 : undefined,
-        height: fullscreen ? '100%' : undefined
+        height: fullscreen ? '100%' : undefined,
+        minWidth: 0,
+        maxWidth: '100%',
+        width: '100%'
       }}
     >
       <div
-        className="workbench-panel"
+        className="workbench-panel diagram-canvas-wrapper"
         style={{
-          padding: fullscreen ? '16px' : '22px',
-          minHeight: fullscreen ? 0 : '390px',
+          padding: fullscreen ? '14px' : '20px',
+          minHeight: fullscreen ? 0 : '360px',
           position: 'relative',
           overflow: 'auto',
-          overscrollBehavior: 'contain'
+          overscrollBehavior: 'contain',
+          touchAction: 'pan-x pan-y',
+          minWidth: 0,
+          maxWidth: '100%',
+          width: '100%',
+          boxSizing: 'border-box'
         }}
       >
+        <div className="diagram-scroll-hint">
+          <span>↔ Scroll / drag diagram</span>
+        </div>
         <svg
           width={canvasSize.width}
           height={canvasSize.height}
@@ -167,38 +176,38 @@ export const InteractiveArchitectureDiagram: React.FC<Props> = ({ nodes, edges, 
   );
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, maxWidth: '100%', width: '100%' }}>
       {/* Flow Step Header Controller */}
-      <div className="workbench-panel" style={{ padding: '18px 22px', display: 'flex', flexWrap: 'wrap', gap: '16px', alignItems: 'center', justifyContent: 'space-between' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <span className="badge badge-indigo" style={{ fontSize: '12px' }}>
+      <div className="workbench-panel diagram-header-bar" style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center', justifyContent: 'space-between' }}>
+        <div className="diagram-step-title-wrap" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <span className="badge badge-indigo" style={{ fontSize: '12px', flexShrink: 0 }}>
             Step {currentStep.stepNumber} of {flowSteps.length}
           </span>
-          <h4 style={{ fontSize: '17px', color: 'var(--text-primary)' }}>
+          <h4 style={{ fontSize: '16px', color: 'var(--text-primary)', margin: 0 }}>
             {currentStep.title}
           </h4>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button className="btn btn-secondary" onClick={() => setIsFullscreen(true)} style={{ padding: '7px 12px' }} title="Open diagram fullscreen" aria-label="Open diagram fullscreen">
+        <div className="diagram-controls" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <button className="btn btn-secondary btn-icon" onClick={() => setIsFullscreen(true)} title="Open diagram fullscreen" aria-label="Open diagram fullscreen">
             <Maximize2 size={16} />
           </button>
-          <button className="btn btn-secondary" onClick={handlePrev} style={{ padding: '7px 12px' }}>
+          <button className="btn btn-secondary btn-icon" onClick={handlePrev} aria-label="Previous step" title="Previous step">
             <ChevronLeft size={16} />
           </button>
-          <button className="btn btn-secondary" onClick={handleNext} style={{ padding: '7px 12px' }}>
+          <button className="btn btn-secondary btn-icon" onClick={handleNext} aria-label="Next step" title="Next step">
             <ChevronRight size={16} />
           </button>
         </div>
       </div>
 
       {/* Step Description & Tip Callout */}
-      <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-md)', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '18px', flexWrap: 'wrap' }}>
-        <div style={{ fontSize: '14.5px', color: 'var(--text-secondary)', flex: 1, minWidth: '260px', lineHeight: 1.6 }}>
+      <div className="diagram-callout-wrap" style={{ background: 'var(--bg-card)', border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-md)', padding: '16px 20px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
+        <div style={{ fontSize: '14px', color: 'var(--text-secondary)', flex: 1, minWidth: '240px', lineHeight: 1.6 }}>
           {currentStep.description}
         </div>
         {currentStep.highlightTip && (
-          <div style={{ background: 'rgba(99, 102, 241, 0.1)', borderLeft: '3px solid var(--accent-indigo)', padding: '8px 14px', borderRadius: '0 6px 6px 0', fontSize: '13px', color: 'var(--text-primary)', minWidth: '280px', lineHeight: 1.5 }}>
+          <div className="diagram-pro-tip" style={{ background: 'rgba(99, 102, 241, 0.1)', borderLeft: '3px solid var(--accent-indigo)', padding: '10px 14px', borderRadius: '0 6px 6px 0', fontSize: '13px', color: 'var(--text-primary)', lineHeight: 1.5 }}>
             💡 <strong>Pro Tip:</strong> {currentStep.highlightTip}
           </div>
         )}

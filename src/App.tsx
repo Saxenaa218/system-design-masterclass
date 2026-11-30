@@ -14,6 +14,7 @@ import { OrderBookVisualizer } from './components/visualizers/OrderBookVisualize
 import { QuizModal } from './components/quiz/QuizModal';
 import { InterviewWhiteboardModal } from './components/interview/InterviewWhiteboardModal';
 import { AskAISelection, ContextualAIChatDrawer, SelectionContext } from './components/ai/ContextualAI';
+import { AuthControls } from './components/auth/AuthControls';
 
 import {
   Layers,
@@ -35,7 +36,14 @@ import {
   ArrowLeft,
   Filter,
   SlidersHorizontal,
-  BookmarkCheck
+  BookmarkCheck,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ExternalLink,
+  FileText,
+  Video,
+  FileCode,
+  Globe
 } from 'lucide-react';
 
 const CATEGORIES: CategoryType[] = [
@@ -57,7 +65,7 @@ export const App: React.FC = () => {
   });
 
   const [selectedChapterId, setSelectedChapterId] = useState<number>(1);
-  const [activeTab, setActiveTab] = useState<'architecture' | 'lab' | 'deepdive' | 'tradeoffs'>('architecture');
+  const [activeTab, setActiveTab] = useState<'architecture' | 'lab' | 'deepdive' | 'tradeoffs' | 'resources'>('architecture');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
   const [filterMasteredOnly, setFilterMasteredOnly] = useState<boolean>(false);
@@ -73,7 +81,12 @@ export const App: React.FC = () => {
   const [showQuizModal, setShowQuizModal] = useState<boolean>(false);
   const [showInterviewModal, setShowInterviewModal] = useState<boolean>(false);
   const [showEstimatorModal, setShowEstimatorModal] = useState<boolean>(false);
-  const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth >= 1024;
+    }
+    return true;
+  });
   const [askAIRequest, setAskAIRequest] = useState<{ selection: string; context: SelectionContext } | null>(null);
 
   // Sync theme with document root & local storage
@@ -100,7 +113,8 @@ export const App: React.FC = () => {
     architecture: 'Visual Architecture & Flow',
     lab: 'Interactive Simulation Lab',
     deepdive: 'Deep Dive & Schemas',
-    tradeoffs: 'Trade-off Matrix'
+    tradeoffs: 'Trade-off Matrix',
+    resources: 'Engineering Resources & Papers'
   }[activeTab];
 
   const aiFallbackContext = useMemo<SelectionContext>(() => ({
@@ -140,7 +154,9 @@ export const App: React.FC = () => {
 
   const selectChapter = (id: number) => {
     setSelectedChapterId(id);
-    if (window.matchMedia('(max-width: 760px)').matches) setSidebarOpen(false);
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setSidebarOpen(false);
+    }
   };
 
   const masteredCount = Object.values(masteredChapters).filter(Boolean).length;
@@ -192,77 +208,27 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', position: 'relative', zIndex: 1 }}>
+    <div className="app-container" style={{ display: 'flex', flexDirection: 'column', height: '100dvh', overflow: 'hidden', position: 'relative', zIndex: 1, width: '100%', maxWidth: '100vw' }}>
       {/* Precision Top Utility Bar */}
-      <header
-        className="app-header"
-        style={{
-          height: '66px',
-          background: 'var(--bg-glass)',
-          backdropFilter: 'blur(16px)',
-          borderBottom: '1px solid var(--border-glass)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '0 24px',
-          position: 'sticky',
-          top: 0,
-          zIndex: 50
-        }}
-      >
-        <div className="app-brand" style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          {/* Enhanced Workbench Sidebar Toggle Button */}
+      <header className="app-header">
+        <div className="app-brand">
           <button
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="btn btn-secondary"
-            style={{
-              padding: '9px 12px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              border: sidebarOpen ? '1px solid var(--border-active)' : '1px solid var(--border-glass)',
-              background: sidebarOpen ? 'var(--bg-card-hover)' : 'var(--bg-card)',
-              borderRadius: 'var(--radius-sm)'
-            }}
-            title={sidebarOpen ? "Hide Navigator" : "Show Navigator"}
+            className="btn btn-ghost btn-icon sidebar-toggle-btn"
+            onClick={() => setSidebarOpen(prev => !prev)}
+            aria-label={sidebarOpen ? "Close chapter navigator" : "Open chapter navigator"}
+            title={sidebarOpen ? "Close navigator" : "Open navigator"}
           >
-            {sidebarOpen ? <X size={16} color="var(--signal-cyan)" /> : <Menu size={16} />}
-            <span style={{ fontSize: '13px', fontWeight: 600 }}>
-              {sidebarOpen ? 'Collapse' : 'Modules'}
-            </span>
+            {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
           </button>
-
-          {/* Mobile sidebar toggle button */}
-          {sidebarOpen === undefined || (sidebarOpen && window.innerWidth < 480) ? (
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="btn btn-rose"
-              style={{
-                padding: '6px 8px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: 'var(--radius-sm)',
-                background: 'var(--bg-card)',
-                border: '1px solid var(--border-glass)',
-                minWidth: '36px',
-                minHeight: '36px'
-              }}
-              title="Hide navigator"
-            >
-              <X size={18} color="var(--text-muted)" />
-            </button>
-          ) : null}
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <div style={{ width: '36px', height: '36px', borderRadius: 'var(--radius-sm)', background: 'var(--bg-card)', border: '1px solid var(--border-active)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <div className="brand-lockup">
+            <div className="brand-logo-box">
               <Layers size={20} color="var(--signal-cyan)" />
             </div>
-            <div>
-              <h1 style={{ fontSize: '17px', fontWeight: 700, letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
+            <div className="brand-text">
+              <h1 className="brand-title">
                 System Design Field Manual
               </h1>
-              <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+              <div className="brand-subtitle">
                 Scenario-driven architecture practice · {CHAPTERS.length} modules
               </div>
             </div>
@@ -270,68 +236,84 @@ export const App: React.FC = () => {
         </div>
 
         {/* Global Action Tools */}
-        <div className="header-actions" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div className="header-actions">
           {/* Progress Indicator */}
-          <div className="progress-card" style={{ display: 'flex', alignItems: 'center', gap: '10px', background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', padding: '6px 14px', borderRadius: 'var(--radius-sm)' }}>
-            <Award size={17} color="var(--signal-amber)" />
-            <span style={{ fontSize: '13px', fontWeight: 600, fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
-              {masteredCount}/{CHAPTERS.length} Mastered ({progressPercent}%)
+          <div className="progress-card">
+            <Award size={16} color="var(--signal-amber)" style={{ flexShrink: 0 }} />
+            <span className="progress-card-text">
+              <span className="progress-card-count">{masteredCount}/{CHAPTERS.length}</span>
+              <span className="progress-card-label"> Mastered ({progressPercent}%)</span>
             </span>
-            <div style={{ width: '60px', height: '6px', background: 'var(--border-subtle)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
+            <div className="progress-bar-wrap">
               <div style={{ width: `${progressPercent}%`, height: '100%', background: 'var(--signal-emerald)' }} />
             </div>
           </div>
 
           <button
-            className="btn btn-secondary"
+            className="btn btn-secondary header-action-btn"
             onClick={() => setShowEstimatorModal(true)}
-            style={{ fontSize: '13.5px', padding: '8px 14px' }}
+            title="Back-of-the-envelope capacity sizer"
           >
-            <Calculator size={15} color="var(--signal-cyan)" /> Capacity Sizer
+            <Calculator size={15} color="var(--signal-cyan)" />
+            <span className="header-btn-label">Capacity Sizer</span>
           </button>
 
           <button
-            className="btn btn-primary"
+            className="btn btn-primary header-action-btn"
             onClick={() => setShowInterviewModal(true)}
-            style={{ fontSize: '13.5px', padding: '8px 14px' }}
+            title="45-Minute structured interview practice"
           >
-            <Clock size={15} /> 45-Min Interview Board
+            <Clock size={15} />
+            <span className="header-btn-label">45-Min Interview</span>
           </button>
 
-          {/* Theme Toggle */}
-          <button
-            className="btn btn-secondary"
-            onClick={toggleTheme}
-            style={{ padding: '8px 14px' }}
-            title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
-          >
-            {theme === 'dark' ? <Sun size={16} color="#fbbf24" /> : <Moon size={16} color="#6366f1" />}
-            <span style={{ fontSize: '13px', marginLeft: '5px' }}>{theme === 'dark' ? 'Light' : 'Dark'}</span>
-          </button>
+          <div className="header-utility">
+            <button
+              className="btn btn-ghost btn-icon theme-toggle-btn"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Mode`}
+            >
+              {theme === 'dark' ? <Sun size={16} color="#fbbf24" /> : <Moon size={16} color="#6366f1" />}
+            </button>
+            <AuthControls />
+          </div>
         </div>
       </header>
 
+      {/* Backdrop for mobile & tablet off-canvas sidebar */}
+      <div
+        className={`sidebar-backdrop ${sidebarOpen ? 'is-visible' : ''}`}
+        onClick={() => setSidebarOpen(false)}
+        aria-hidden="true"
+      />
+
       {/* Main Workspace Layout */}
-      <div className="workspace" style={{ display: 'flex', flex: 1, position: 'relative' }}>
+      <div className="workspace" style={{ display: 'flex', flex: 1, position: 'relative', minWidth: 0, width: '100%', maxWidth: '100vw', height: 'calc(100dvh - 64px)', overflow: 'hidden' }}>
         {/* Left Chapter Navigator Sidebar */}
-        {sidebarOpen || window.innerWidth >= 480 ? (
-          <aside
-            className="nav-sidebar"
-            style={{
-              width: sidebarOpen ? 'var(--sidebar-width)' : 'var(--sidebar-width-mobile)',
-              background: 'var(--bg-deep)',
-              borderRight: '1px solid var(--border-glass)',
-              display: 'flex',
-              flexDirection: 'column',
-              height: 'calc(100vh - 66px)',
-              position: 'sticky',
-              top: '66px',
-              zIndex: 40,
-              transition: 'width 0.3s ease'
-            }}
-          >
+        <aside
+          className={`nav-sidebar ${sidebarOpen ? 'is-open' : 'is-collapsed'}`}
+        >
+          {/* Expanded View */}
+          <div className="nav-sidebar-inner">
+            {/* Header Row: Title & Collapse Button */}
+            <div className="sidebar-header">
+              <span className="sidebar-header-title">
+                Navigator ({CHAPTERS.length} modules)
+              </span>
+              <button
+                onClick={() => setSidebarOpen(false)}
+                className="btn btn-ghost btn-icon btn-sm"
+                title="Close navigator"
+                aria-label="Close navigator"
+              >
+                <PanelLeftClose size={15} color="var(--signal-cyan)" className="sidebar-collapse-desktop-icon" />
+                <X size={16} color="var(--signal-cyan)" className="sidebar-close-mobile-icon" />
+              </button>
+            </div>
+
             {/* Redesigned Sidebar Controls & Filter Bar */}
-            <div style={{ padding: '16px 14px', display: 'flex', flexDirection: 'column', gap: '12px', borderBottom: '1px solid var(--border-subtle)' }}>
+            <div style={{ padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '12px', borderBottom: '1px solid var(--border-subtle)' }}>
               {/* Search Box with Clear Button */}
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-input)', border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-sm)', padding: '8px 12px' }}>
                 <Search size={16} color="var(--text-muted)" />
@@ -362,19 +344,7 @@ export const App: React.FC = () => {
                   {/* Mastered Quick Filter Toggle */}
                   <button
                     onClick={() => setFilterMasteredOnly(!filterMasteredOnly)}
-                    style={{
-                      background: filterMasteredOnly ? 'rgba(16, 185, 129, 0.15)' : 'transparent',
-                      border: filterMasteredOnly ? '1px solid var(--signal-emerald)' : '1px solid var(--border-subtle)',
-                      borderRadius: 'var(--radius-xs)',
-                      padding: '3px 7px',
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      color: filterMasteredOnly ? 'var(--signal-emerald)' : 'var(--text-muted)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px'
-                    }}
+                    className={`btn btn-sm ${filterMasteredOnly ? 'btn-success' : 'btn-secondary'}`}
                     title="Toggle mastered modules only"
                   >
                     <BookmarkCheck size={12} />
@@ -392,20 +362,7 @@ export const App: React.FC = () => {
                       <button
                         key={cat}
                         onClick={() => setSelectedCategory(cat)}
-                        style={{
-                          padding: '5px 10px',
-                          borderRadius: 'var(--radius-xs)',
-                          background: isCatSelected ? 'var(--signal-cyan)' : 'var(--bg-card)',
-                          border: isCatSelected ? '1px solid var(--signal-cyan)' : '1px solid var(--border-glass)',
-                          color: isCatSelected ? 'var(--primary-foreground)' : 'var(--text-secondary)',
-                          fontSize: '12px',
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          transition: 'all 0.12s ease'
-                        }}
+                        className={`btn btn-sm ${isCatSelected ? 'btn-accent' : 'btn-secondary'}`}
                       >
                         <span>{cat === 'Core Distributed Systems' ? 'Core Systems' : cat === 'Advanced Infrastructure' ? 'Adv. Infra' : cat}</span>
                         <span
@@ -481,16 +438,85 @@ export const App: React.FC = () => {
                 })
               )}
             </div>
-          </aside>
-        ) : null}
+          </div>
 
-        {/* Main Content Blueprint Stage */}
-        <main className="app-main" data-ai-section="Current module content" style={{ flex: 1, padding: '36px', maxWidth: '1200px', margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '22px' }}>
+          {/* Collapsed Compact View */}
+          {!sidebarOpen && (
+            <div className="nav-sidebar-rail">
+              <div className="sidebar-header">
+                <span className="sidebar-header-title">Modules ({filteredChapters.length})</span>
+                <button
+                  onClick={() => setSidebarOpen(true)}
+                  className="btn btn-ghost btn-icon btn-sm"
+                  title="Expand navigator (360px)"
+                >
+                  <PanelLeftOpen size={15} color="var(--signal-cyan)" />
+                </button>
+              </div>
+
+              {/* Compact Quick Search */}
+              <div style={{ padding: '12px 14px', borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-deep)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-input)', border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-sm)', padding: '8px 10px' }}>
+                  <Search size={14} color="var(--text-muted)" style={{ flexShrink: 0 }} />
+                  <input
+                    type="text"
+                    placeholder="Filter..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    style={{ background: 'transparent', border: 'none', color: 'var(--text-primary)', fontSize: '12.5px', outline: 'none', width: '100%', fontFamily: 'var(--font-sans)' }}
+                  />
+                  {searchQuery && (
+                    <button
+                      onClick={() => setSearchQuery('')}
+                      style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '11px', padding: '0 2px' }}
+                      title="Clear search"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="rail-list">
+                {filteredChapters.length === 0 ? (
+                  <div style={{ padding: '16px 10px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '11.5px' }}>
+                    No matching modules
+                  </div>
+                ) : (
+                  filteredChapters.map((ch) => {
+                    const isSelected = ch.id === activeChapter.id;
+                    const isMastered = !!masteredChapters[ch.id];
+                    return (
+                      <button
+                        key={ch.id}
+                        onClick={() => selectChapter(ch.id)}
+                        className={`rail-module-item ${isSelected ? 'is-active' : ''}`}
+                        title={`Chapter ${ch.number}: ${ch.title} • ${ch.category}`}
+                      >
+                        <span className="rail-module-number">{ch.number}</span>
+                        <span className="rail-module-title">{ch.title}</span>
+                        {isMastered && (
+                          <span className="rail-module-status" title="Mastered">
+                            <CheckCircle2 size={13} color="var(--signal-emerald)" />
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          )}
+        </aside>
+
+        {/* Right Scrollable Content Container (affixed sidebar remains stationary) */}
+        <div className="workspace-main-scroll" style={{ flex: 1, height: '100%', overflowY: 'auto', overflowX: 'hidden', minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+          <main className="app-main" data-ai-section="Current module content" style={{ flex: '1 0 auto', maxWidth: '1200px', margin: '0 auto', width: '100%', minWidth: 0, display: 'flex', flexDirection: 'column', boxSizing: 'border-box' }}>
           {/* Chapter Header Banner */}
-          <div className="workbench-panel chapter-hero" data-ai-section="Module overview" style={{ padding: '26px 30px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
-            <div className="chapter-hero-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '14px' }}>
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+          <div className="workbench-panel chapter-hero" data-ai-section="Module overview" style={{ padding: '26px 30px', display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, width: '100%', boxSizing: 'border-box' }}>
+            <div className="chapter-hero-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '14px', width: '100%', minWidth: 0 }}>
+              <div className="chapter-hero-title-group" style={{ flex: '1 1 280px', minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px', flexWrap: 'wrap' }}>
                   <span className="badge badge-indigo" style={{ fontSize: '12px' }}>Chapter {activeChapter.number}</span>
                   <span className={`badge ${getDifficultyBadge(activeChapter.difficulty)}`} style={{ fontSize: '12px' }}>{activeChapter.difficulty}</span>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -498,21 +524,20 @@ export const App: React.FC = () => {
                   </span>
                 </div>
 
-                <h2 style={{ fontSize: window.innerWidth < 480 ? '20px' : '26px', color: 'var(--text-primary)', marginBottom: '6px' }}>
+                <h2 className="chapter-title" style={{ color: 'var(--text-primary)', marginBottom: '6px' }}>
                   {activeChapter.title}
                 </h2>
-                <p style={{ fontSize: window.innerWidth < 480 ? '14px' : '15px', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                <p className="chapter-summary" style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                   {activeChapter.summary}
                 </p>
               </div>
 
               {/* Mark Mastered & Quiz Action */}
-              <div className="chapter-actions" style={{ display: 'flex', gap: '10px' }}>
+              <div className="chapter-actions flex gap-2">
                 <button
-                  className={`btn ${masteredChapters[activeChapter.id] ? 'btn-emerald' : 'btn-secondary'}`}
+                  className={`btn ${masteredChapters[activeChapter.id] ? 'btn-success' : 'btn-secondary'}`}
                   onClick={() => toggleMastery(activeChapter.id)}
-style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.innerWidth < 480 ? '8px 12px' : '9px 16px' }}
-                  >
+                >
                   <CheckCircle2 size={15} />
                   {masteredChapters[activeChapter.id] ? 'Mastered' : 'Mark as Mastered'}
                 </button>
@@ -520,22 +545,21 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
                 <button
                   className="btn btn-primary"
                   onClick={() => setShowQuizModal(true)}
-style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.innerWidth < 480 ? '8px 12px' : '9px 16px' }}
-                  >
+                >
                   <Award size={15} /> Knowledge Quiz ({activeChapterQuizzes.length})
                 </button>
               </div>
             </div>
 
             {/* Intuition Callout Card */}
-            <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-sm)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--signal-cyan)', fontWeight: 700, fontSize: window.innerWidth < 480 ? '12px' : '13.5px' }}>
+            <div className="intuition-card" style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-sm)', padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              <div className="intuition-heading" style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--signal-cyan)', fontWeight: 700 }}>
                 <Sparkles size={16} /> Intuitive Analogy & Core Breakthrough
               </div>
-              <p style={{ fontSize: window.innerWidth < 480 ? '13px' : '14.5px', color: 'var(--text-primary)', lineHeight: 1.65 }}>
+              <p className="intuition-body" style={{ color: 'var(--text-primary)', lineHeight: 1.65 }}>
                 {activeChapter.intuition.analogy}
               </p>
-              <div className="insight-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginTop: '4px', fontSize: window.innerWidth < 480 ? '11px' : '13px' }}>
+              <div className="insight-grid">
                 <div style={{ background: 'rgba(244, 63, 94, 0.06)', borderLeft: '3px solid var(--signal-rose)', padding: '9px 13px', borderRadius: '0 4px 4px 0', color: 'var(--signal-rose)', lineHeight: 1.5 }}>
                   <strong>Why Naive Fails:</strong> {activeChapter.intuition.whyNaiveFails}
                 </div>
@@ -547,12 +571,13 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
           </div>
 
           {/* Interactive Navigation Tabs */}
-          <div className="chapter-tabs" style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--border-subtle)', paddingBottom: '10px' }}>
+          <div className="chapter-tabs">
             {[
               { id: 'architecture', label: 'Visual Architecture & Flow', icon: Compass },
               { id: 'lab', label: 'Interactive Simulation Lab', icon: Zap },
               { id: 'deepdive', label: 'Deep Dive & Schemas', icon: Code2 },
               { id: 'tradeoffs', label: 'Trade-off Matrix', icon: BookOpen },
+              { id: 'resources', label: `Engineering Resources ${activeChapter.resources && activeChapter.resources.length > 0 ? `(${activeChapter.resources.length})` : ''}`, icon: ExternalLink },
             ].map(t => {
               const Icon = t.icon;
               const isActive = activeTab === t.id;
@@ -561,9 +586,8 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
                   key={t.id}
                   onClick={() => setActiveTab(t.id as any)}
                   className={`btn ${isActive ? 'btn-primary' : 'btn-secondary'}`}
-style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.innerWidth < 480 ? '6px 12px' : '8px 16px' }}
-                  >
-                    <Icon size={window.innerWidth < 480 ? 12 : 15} /> {t.label}
+                >
+                  <Icon size={15} /> {t.label}
                 </button>
               );
             })}
@@ -571,7 +595,7 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
 
           {/* Tab 1: Visual Architecture Diagram */}
           {activeTab === 'architecture' && (
-            <section data-ai-section="Visual Architecture & Flow">
+            <section data-ai-section="Visual Architecture & Flow" style={{ minWidth: 0, width: '100%', maxWidth: '100%' }}>
               <InteractiveArchitectureDiagram
                 nodes={activeChapter.architectureNodes}
                 edges={activeChapter.architectureEdges}
@@ -582,12 +606,12 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
 
           {/* Tab 2: Interactive Simulation Lab */}
           {activeTab === 'lab' && (
-            <section data-ai-section="Interactive Simulation Lab">{renderActiveLab()}</section>
+            <section data-ai-section="Interactive Simulation Lab" style={{ minWidth: 0, width: '100%', maxWidth: '100%' }}>{renderActiveLab()}</section>
           )}
 
           {/* Tab 3: Deep Dive Topics */}
           {activeTab === 'deepdive' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, width: '100%', maxWidth: '100%' }}>
               {activeChapter.deepDiveTopics.map((topic, i) => (
                 <div key={i} className="workbench-panel content-card" data-ai-section={topic.title} style={{ padding: '22px 26px' }}>
                   <h4 style={{ fontSize: '17px', color: 'var(--text-primary)', marginBottom: '10px' }}>
@@ -600,7 +624,7 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
                   {topic.codeSnippet && (
                     <div style={{ marginTop: '14px' }}>
                       {topic.codeSnippet.caption && (
-                        <div style={{ fontSize: window.innerWidth < 480 ? '11px' : '12px', color: 'var(--text-dim)', marginBottom: '4px' }}>
+                        <div style={{ fontSize: '12px', color: 'var(--text-dim)', marginBottom: '4px' }}>
                           {topic.codeSnippet.caption}
                         </div>
                       )}
@@ -611,7 +635,7 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
                   )}
 
                   {topic.callout && (
-                    <div style={{ marginTop: '14px', background: 'rgba(245, 158, 11, 0.08)', borderLeft: '3px solid var(--signal-amber)', padding: '10px 14px', borderRadius: '0 4px 4px 0', fontSize: window.innerWidth < 480 ? '11px' : '13px', color: 'var(--signal-amber)' }}>
+                    <div style={{ marginTop: '14px', background: 'rgba(245, 158, 11, 0.08)', borderLeft: '3px solid var(--signal-amber)', padding: '10px 14px', borderRadius: '0 4px 4px 0', fontSize: '12.5px', color: 'var(--signal-amber)' }}>
                       <strong>Note:</strong> {topic.callout.text}
                     </div>
                   )}
@@ -622,38 +646,120 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
 
           {/* Tab 4: Trade-off Matrix */}
           {activeTab === 'tradeoffs' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, width: '100%', maxWidth: '100%' }}>
               {activeChapter.tradeoffs.map((t, idx) => (
                 <div key={idx} className="workbench-panel content-card" data-ai-section={`${t.approachA} vs ${t.approachB}`} style={{ padding: '22px 26px' }}>
-                  <h4 style={{ fontSize: window.innerWidth < 480 ? '15px' : '17px', color: 'var(--text-primary)', marginBottom: '14px' }}>
+                  <h4 style={{ fontSize: '17px', color: 'var(--text-primary)', marginBottom: '14px' }}>
                     {t.approachA} vs {t.approachB}
                   </h4>
 
-                  <div className="compare-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '14px' }}>
+                  <div className="compare-grid">
                     <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-glass)', padding: '14px 16px', borderRadius: 'var(--radius-sm)' }}>
-                      <div style={{ fontSize: window.innerWidth < 480 ? '13px' : '14px', fontWeight: 700, color: 'var(--signal-cyan)', marginBottom: '8px' }}>
+                      <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--signal-cyan)', marginBottom: '8px' }}>
                         {t.approachA}
                       </div>
-                      <ul style={{ paddingLeft: '18px', fontSize: window.innerWidth < 480 ? '12px' : '13.5px', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '4px', lineHeight: 1.6 }}>
+                      <ul style={{ paddingLeft: '18px', fontSize: '13.5px', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '4px', lineHeight: 1.6 }}>
                         {t.prosA.map((p, pIdx) => <li key={pIdx}>{p}</li>)}
                       </ul>
                     </div>
 
                     <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-glass)', padding: '14px 16px', borderRadius: 'var(--radius-sm)' }}>
-                      <div style={{ fontSize: window.innerWidth < 480 ? '13px' : '14px', fontWeight: 700, color: 'var(--signal-indigo)', marginBottom: '8px' }}>
+                      <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--signal-indigo)', marginBottom: '8px' }}>
                         {t.approachB}
                       </div>
-                      <ul style={{ paddingLeft: '18px', fontSize: window.innerWidth < 480 ? '12px' : '13.5px', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '4px', lineHeight: 1.6 }}>
+                      <ul style={{ paddingLeft: '18px', fontSize: '13.5px', color: 'var(--text-secondary)', display: 'flex', flexDirection: 'column', gap: '4px', lineHeight: 1.6 }}>
                         {t.prosB.map((p, pIdx) => <li key={pIdx}>{p}</li>)}
                       </ul>
                     </div>
                   </div>
 
-                  <div style={{ background: 'rgba(16, 185, 129, 0.08)', borderLeft: '3px solid var(--signal-emerald)', padding: '10px 14px', borderRadius: '0 4px 4px 0', fontSize: window.innerWidth < 480 ? '12px' : '13.5px', color: 'var(--signal-emerald)' }}>
+                  <div style={{ background: 'rgba(16, 185, 129, 0.08)', borderLeft: '3px solid var(--signal-emerald)', padding: '10px 14px', borderRadius: '0 4px 4px 0', fontSize: '13px', color: 'var(--signal-emerald)' }}>
                     <strong>Senior Engineer Verdict:</strong> {t.verdict}
                   </div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* Tab 5: Engineering Resources & Papers */}
+          {activeTab === 'resources' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0, width: '100%', maxWidth: '100%' }} data-ai-section="Engineering Resources & Papers">
+              <div className="workbench-panel content-card" style={{ padding: '22px 26px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
+                  <ExternalLink size={20} color="var(--signal-cyan)" />
+                  <h4 style={{ fontSize: '18px', color: 'var(--text-primary)' }}>
+                    Original Engineering Papers, Tech Blogs & Architecture Talks
+                  </h4>
+                </div>
+                <p style={{ fontSize: '14px', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '20px' }}>
+                  Curated technical references, production post-mortems, and original research papers corresponding to {activeChapter.title}.
+                </p>
+
+                {(!activeChapter.resources || activeChapter.resources.length === 0) ? (
+                  <div style={{ padding: '28px', background: 'var(--bg-surface)', border: '1px dashed var(--border-subtle)', textAlign: 'center' }}>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginBottom: '8px' }}>
+                      Additional engineering references for this module are being curated from high-scale industry sources.
+                    </p>
+                    <span style={{ fontSize: '12px', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
+                      Included in upcoming curriculum sync
+                    </span>
+                  </div>
+                ) : (
+                  <div className="resources-grid">
+                    {activeChapter.resources.map((res, idx) => {
+                      const getIcon = (type?: string) => {
+                        switch (type) {
+                          case 'paper': return <FileText size={16} color="var(--signal-cyan)" />;
+                          case 'video': return <Video size={16} color="var(--signal-rose)" />;
+                          case 'code': return <FileCode size={16} color="var(--signal-emerald)" />;
+                          case 'docs': return <BookOpen size={16} color="var(--signal-amber)" />;
+                          default: return <Globe size={16} color="var(--signal-indigo)" />;
+                        }
+                      };
+
+                      return (
+                        <a
+                          key={idx}
+                          href={res.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="workbench-panel"
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            justifyContent: 'space-between',
+                            padding: '16px 18px',
+                            textDecoration: 'none',
+                            background: 'var(--bg-surface)',
+                            border: '1px solid var(--border-glass)',
+                            gap: '12px',
+                            transition: 'border-color 0.15s ease, background 0.15s ease'
+                          }}
+                        >
+                          <div>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontFamily: 'var(--font-mono)', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
+                                {getIcon(res.type)}
+                                {res.type || 'resource'}
+                              </span>
+                              <ExternalLink size={14} color="var(--text-dim)" />
+                            </div>
+                            <div style={{ fontSize: '14.5px', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.4, marginBottom: '6px' }}>
+                              {res.title}
+                            </div>
+                          </div>
+
+                          {res.authorOrSource && (
+                            <div style={{ fontSize: '12px', color: 'var(--signal-cyan)', fontFamily: 'var(--font-mono)' }}>
+                              Source: {res.authorOrSource}
+                            </div>
+                          )}
+                        </a>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 
@@ -663,12 +769,11 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
               className="btn btn-secondary"
               disabled={activeChapter.id <= 1}
               onClick={() => setSelectedChapterId(prev => Math.max(1, prev - 1))}
-style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.innerWidth < 480 ? '6px 12px' : '8px 16px' }}
-              >
+            >
               <ArrowLeft size={15} /> Previous Module
             </button>
 
-            <span style={{ fontSize: window.innerWidth < 480 ? '12px' : '13px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+            <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
               Module {activeChapter.id} of {CHAPTERS.length}
             </span>
 
@@ -676,12 +781,12 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
               className="btn btn-primary"
               disabled={activeChapter.id >= CHAPTERS.length}
               onClick={() => setSelectedChapterId(prev => Math.min(CHAPTERS.length, prev + 1))}
-style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.innerWidth < 480 ? '6px 12px' : '8px 16px' }}
-              >
+            >
               Next Module ({activeChapter.id + 1}) <ArrowRight size={15} />
             </button>
           </div>
         </main>
+        </div>
       </div>
 
       {/* Modals */}
@@ -699,15 +804,18 @@ style={{ fontSize: window.innerWidth < 480 ? '12px' : '13.5px', padding: window.
       )}
 
       {showEstimatorModal && (
-        <div className="modal-overlay" style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100, padding: '20px' }}>
-          <div className="workbench-panel estimator-modal" style={{ maxWidth: '980px', width: '100%', maxHeight: '90vh', overflowY: 'auto', padding: '24px', position: 'relative' }}>
+        <div className="modal-overlay">
+          <div className="workbench-panel estimator-modal" style={{ maxWidth: '980px', width: '100%', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
             <button
               onClick={() => setShowEstimatorModal(false)}
-              style={{ position: 'absolute', top: '16px', right: '18px', background: 'none', border: 'none', color: 'var(--text-muted)', fontSize: window.innerWidth < 480 ? '18px' : '20px', cursor: 'pointer' }}
+              className="btn btn-ghost btn-icon"
+              style={{ position: 'absolute', top: '12px', right: '14px', zIndex: 10 }}
+              title="Close estimator"
+              aria-label="Close estimator"
             >
-              ✕
+              <X size={16} />
             </button>
-            <h3 style={{ fontSize: window.innerWidth < 480 ? '17px' : '19px', color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 className="estimator-modal-title" style={{ color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Calculator size={20} color="var(--signal-cyan)" />
               Universal Back-of-the-Envelope Estimation Workbench
             </h3>

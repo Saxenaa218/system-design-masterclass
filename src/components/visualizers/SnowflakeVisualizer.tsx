@@ -132,7 +132,7 @@ export const SnowflakeVisualizer: React.FC = () => {
       </div>
 
       {/* Generator Controls & Live Output */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 340px) 1fr', gap: '20px' }}>
+      <div className="visualizer-grid-2col">
         {/* Controls */}
         <div className="glass-panel" style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <h4 style={{ fontSize: '14px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -182,8 +182,8 @@ export const SnowflakeVisualizer: React.FC = () => {
             <span className="badge badge-emerald">64-Bit BigInt</span>
           </div>
 
-          <div style={{ background: '#050811', border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-md)', padding: '12px 16px' }}>
-            <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--accent-indigo-light)', fontFamily: 'var(--font-mono)', letterSpacing: '0.05em' }}>
+          <div style={{ background: '#050811', border: '1px solid var(--border-glass)', borderRadius: 'var(--radius-md)', padding: '12px 16px', overflowWrap: 'break-word', wordBreak: 'break-all' }}>
+            <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--accent-indigo-light)', fontFamily: 'var(--font-mono)', letterSpacing: '0.05em' }}>
               {generatedId ? generatedId.toString() : 'Click "Generate 1 ID" above'}
             </div>
             <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '4px', fontFamily: 'var(--font-mono)' }}>
@@ -194,7 +194,7 @@ export const SnowflakeVisualizer: React.FC = () => {
           {/* Color-Coded Bit Breakdown */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>Binary Bitfield Representation:</span>
-            <div style={{ background: 'rgba(0,0,0,0.4)', padding: '8px 12px', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-mono)', fontSize: '11px', wordBreak: 'break-all', lineHeight: 1.8 }}>
+            <div style={{ background: 'rgba(0,0,0,0.4)', padding: '8px 12px', borderRadius: 'var(--radius-sm)', fontFamily: 'var(--font-mono)', fontSize: '11px', wordBreak: 'break-all', lineHeight: 1.8, overflowX: 'auto' }}>
               <span style={{ color: '#94a3b8', background: '#47556940', padding: '2px 4px', borderRadius: '2px' }}>{signBit}</span>
               <span style={{ color: '#818cf8', background: '#4338ca30', padding: '2px 4px', borderRadius: '2px', marginLeft: '3px' }}>{timestampBits}</span>
               <span style={{ color: '#22d3ee', background: '#0891b230', padding: '2px 4px', borderRadius: '2px', marginLeft: '3px' }}>{dcBits}</span>

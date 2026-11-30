@@ -102,7 +102,7 @@ export const EstimatorCalculator: React.FC = () => {
       </div>
 
       {/* Inputs & Controls */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 400px) 1fr', gap: '20px' }}>
+      <div className="visualizer-grid-2col">
         {/* Sliders Column */}
         <div className="workbench-panel" style={{ padding: '22px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <h4 style={{ fontSize: '17px', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -118,7 +118,7 @@ export const EstimatorCalculator: React.FC = () => {
             <input type="range" min="1" max="2500" value={dau} onChange={(e) => setDau(Number(e.target.value))} />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="estimator-slider-row">
             <div>
               <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Reads / User: <strong style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>{readsPerUser}</strong></div>
               <input type="range" min="1" max="100" value={readsPerUser} onChange={(e) => setReadsPerUser(Number(e.target.value))} />
@@ -137,7 +137,7 @@ export const EstimatorCalculator: React.FC = () => {
             <input type="range" min="0" max="100" value={mediaPct} onChange={(e) => setMediaPct(Number(e.target.value))} />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '14px' }}>
+          <div className="estimator-slider-row">
             <div>
               <div style={{ fontSize: '13px', color: 'var(--text-secondary)', marginBottom: '6px' }}>Peak Burst: <strong style={{ color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>{peakMultiplier}x</strong></div>
               <input type="range" min="1.5" step="0.5" max="5" value={peakMultiplier} onChange={(e) => setPeakMultiplier(Number(e.target.value))} />

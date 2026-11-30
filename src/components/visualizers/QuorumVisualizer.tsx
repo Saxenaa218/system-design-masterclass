@@ -118,7 +118,7 @@ export const QuorumVisualizer: React.FC = () => {
       </div>
 
       {/* Main Interactive Stage */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 340px) 1fr', gap: '20px' }}>
+      <div className="visualizer-grid-2col">
         {/* Actions Column */}
         <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <h4 style={{ fontSize: '14px', color: 'var(--text-primary)' }}>Coordinator Operations</h4>
@@ -157,7 +157,7 @@ export const QuorumVisualizer: React.FC = () => {
 
         {/* Replica Nodes Visualization */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '12px' }}>
+          <div className="quorum-replicas-grid">
             {replicas.map(rep => (
               <div
                 key={rep.id}

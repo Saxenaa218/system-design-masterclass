@@ -393,6 +393,10 @@ end`
       { title: 'Redis Lua Script Atomicity', description: 'Eliminates read-modify-write race conditions in distributed systems.' },
       { title: 'Standard HTTP Headers', description: 'Always return X-Ratelimit-Limit, X-Ratelimit-Remaining, and Retry-After.' }
     ],
+    resources: [
+      { title: 'Circuit Breaker Algorithm', url: 'https://martinfowler.com/bliki/CircuitBreaker.html', type: 'article', authorOrSource: 'Martin Fowler' },
+      { title: 'Uber Go Rate Limiter Implementation', url: 'https://github.com/uber-go/ratelimit/blob/master/ratelimit.go', type: 'code', authorOrSource: 'Uber Engineering' }
+    ],
     hasInteractiveLab: true,
     labType: 'rate-limiter'
   },
@@ -498,6 +502,13 @@ class ConsistentHashRing {
       { title: 'Only 1/N Keys Move', description: 'Adding or removing a server never invalidates the entire cache cluster.' },
       { title: 'Virtual Nodes Balance Load', description: '100-200 virtual nodes ensure uniform partition distribution.' }
     ],
+    resources: [
+      { title: 'Consistent Hashing Explained', url: 'https://tom-e-white.com/2007/11/consistent-hashing.html', type: 'article', authorOrSource: 'Tom White' },
+      { title: 'CS168: Introduction and Consistent Hashing', url: 'http://theory.stanford.edu/~tim/s16/l/l1.pdf', type: 'paper', authorOrSource: 'Stanford / Tim Roughgarden' },
+      { title: 'Cassandra: A Decentralized Structured Storage System', url: 'http://www.cs.cornell.edu/Projects/ladis2009/papers/Lakshman-ladis2009.PDF', type: 'paper', authorOrSource: 'Cornell / Avinash Lakshman & Prashant Malik' },
+      { title: 'How Discord Scaled Elixir to 5,000,000 Concurrent Users', url: 'https://blog.discord.com/scaling-elixir-f9b8e1e7c29b', type: 'article', authorOrSource: 'Discord Engineering' },
+      { title: 'Maglev: A Fast and Reliable Software Network Load Balancer', url: 'https://static.googleusercontent.com/media/research.google.com/en//pubs/archive/44824.pdf', type: 'paper', authorOrSource: 'Google Research' }
+    ],
     hasInteractiveLab: true,
     labType: 'consistent-hashing'
   },
@@ -577,6 +588,14 @@ class ConsistentHashRing {
     keyTakeaways: [
       { title: 'Quorum Formula: W + R > N', description: 'Ensures read and write sets overlap on at least one latest replica.' },
       { title: 'LSM-Trees Turn Random Writes into Sequential I/O', description: 'MemTable in RAM + SSTable on SSD for blazing write throughput.' }
+    ],
+    resources: [
+      { title: 'Dynamo: Amazon’s Highly Available Key-value Store', url: 'https://www.allthingsdistributed.com/files/amazon-dynamo-sosp2007.pdf', type: 'paper', authorOrSource: 'Amazon / Werner Vogels et al.' },
+      { title: 'Cassandra Architecture Overview', url: 'https://docs.datastax.com/en/archived/cassandra/3.0/cassandra/architecture/archIntro.html', type: 'docs', authorOrSource: 'DataStax Docs' },
+      { title: 'Bigtable: A Distributed Storage System for Structured Data', url: 'https://static.googleusercontent.com/media/research.google.com/en//archive/bigtable-osdi06.pdf', type: 'paper', authorOrSource: 'Google Research' },
+      { title: 'Amazon DynamoDB Internals', url: 'https://www.allthingsdistributed.com/2007/10/amazons_dynamo.html', type: 'article', authorOrSource: 'Werner Vogels' },
+      { title: 'Design Patterns in Amazon DynamoDB', url: 'https://www.youtube.com/watch?v=HaEPXoXVf2k', type: 'video', authorOrSource: 'AWS re:Invent / Rick Houlihan' },
+      { title: 'Internals of Amazon DynamoDB Under the Hood', url: 'https://www.youtube.com/watch?v=yvBR71D0nAQ', type: 'video', authorOrSource: 'AWS re:Invent' }
     ],
     hasInteractiveLab: true,
     labType: 'key-value-store'
@@ -689,6 +708,10 @@ class ConsistentHashRing {
     keyTakeaways: [
       { title: '64-bit Efficiency', description: '41-bit timestamp + 10-bit node ID + 12-bit sequence.' },
       { title: 'Time Sortability', description: 'Newer items naturally index at the end of B-Trees, preventing random fragmentation.' }
+    ],
+    resources: [
+      { title: 'Ticket Servers: Distributed Unique Primary Keys on the Cheap', url: 'https://code.flickr.net/2010/02/08/ticket-servers-distributed-unique-primary-keys-on-the-cheap', type: 'article', authorOrSource: 'Flickr Code' },
+      { title: 'Announcing Snowflake', url: 'https://blog.twitter.com/engineering/en_us/a/2010/announcing-snowflake.html', type: 'article', authorOrSource: 'Twitter Engineering' }
     ],
     hasInteractiveLab: true,
     labType: 'unique-id'
@@ -842,6 +865,10 @@ class ConsistentHashRing {
     keyTakeaways: [
       { title: 'Politeness First', description: 'One queue per host with minimum delay interval between crawls.' },
       { title: 'Bloom Filters for URLs', description: 'Fast, compact set-membership check for 10B+ crawled URLs.' }
+    ],
+    resources: [
+      { title: 'Web Crawling Survey & Architecture', url: 'http://infolab.stanford.edu/~olston/publications/crawling_survey.pdf', type: 'paper', authorOrSource: 'Stanford InfoLab / Christopher Olston, Marc Najork' },
+      { title: 'Google Search Central: Dynamic Rendering', url: 'https://developers.google.com/search/docs/guides/dynamic-rendering', type: 'docs', authorOrSource: 'Google Search Central' }
     ],
     hasInteractiveLab: false,
     labType: 'generic'
@@ -1094,6 +1121,10 @@ class ConsistentHashRing {
       { title: 'WebSockets for Bidirectional Speed', description: 'Persistent TCP connections eliminate HTTP handshakes.' },
       { title: 'Cassandra for Chat History', description: 'Composite key (chat_id, message_id) allows fast ranged queries ordered by time.' }
     ],
+    resources: [
+      { title: 'How Discord Stores Billions of Messages', url: 'https://discord.com/blog/how-discord-stores-billions-of-messages', type: 'article', authorOrSource: 'Discord Engineering' },
+      { title: 'Flannel: An Application-Level Edge Cache to Make Slack Scale', url: 'https://slack.engineering/flannel-an-application-level-edge-cache-to-make-slack-scale/', type: 'article', authorOrSource: 'Slack Engineering' }
+    ],
     hasInteractiveLab: false,
     labType: 'generic'
   },
@@ -1172,6 +1203,10 @@ class ConsistentHashRing {
     keyTakeaways: [
       { title: 'Trie Prefix Traversal', description: 'Lookup time depends only on prefix length p (O(p)), not total dictionary size.' },
       { title: 'Client Debounce', description: 'Wait 100-200ms of user typing idle before issuing autocomplete request.' }
+    ],
+    resources: [
+      { title: 'How We Built Prefixy: A Scalable Prefix Search Service', url: 'https://medium.com/@prefixyteam/how-we-built-prefixy-a-scalable-prefix-search-service-for-powering-autocomplete-c20f98e2eff1', type: 'article', authorOrSource: 'Prefixy Team' },
+      { title: 'Prefix Hash Tree: An Indexing Data Structure over Distributed Hash Tables', url: 'https://people.eecs.berkeley.edu/~sylvia/papers/pht.pdf', type: 'paper', authorOrSource: 'UC Berkeley / Sylvia Ratnasamy et al.' }
     ],
     hasInteractiveLab: true,
     labType: 'trie-autocomplete'
@@ -1264,6 +1299,14 @@ Each sub-playlist contains sequential 5-second video chunks (.ts or .m4s).`
       { title: 'DAG Transcoding Pipeline', description: 'Parallelize encoding by splitting raw video into small 5-second chunks.' },
       { title: 'Adaptive Bitrate Streaming (HLS)', description: 'Player dynamically switches quality based on client network bandwidth.' }
     ],
+    resources: [
+      { title: 'YouTube Architecture & Scalability', url: 'http://highscalability.com/youtube-architecture', type: 'article', authorOrSource: 'High Scalability' },
+      { title: 'YouTube Scalability 2012 Presentation', url: 'https://www.youtube.com/watch?v=w5WVu624fY8', type: 'video', authorOrSource: 'YouTube Engineering' },
+      { title: 'Transcoding Videos at Scale', url: 'https://www.egnyte.com/blog/2018/12/transcoding-how-we-serve-videos-at-scale/', type: 'article', authorOrSource: 'Egnyte Engineering' },
+      { title: 'Under the Hood: Facebook Video Broadcasting', url: 'https://engineering.fb.com/ios/under-the-hood-broadcasting-live-video-to-millions/', type: 'article', authorOrSource: 'Meta Engineering' },
+      { title: 'Netflix: High Quality Video Encoding at Scale', url: 'https://netflixtechblog.com/high-quality-video-encoding-at-scale-d159db052746', type: 'article', authorOrSource: 'Netflix TechBlog' },
+      { title: 'Netflix: Optimized Shot-Based Encoding', url: 'https://netflixtechblog.com/optimized-shot-based-encodes-now-streaming-4b9464204830', type: 'article', authorOrSource: 'Netflix TechBlog' }
+    ],
     hasInteractiveLab: false,
     labType: 'generic'
   },
@@ -1344,6 +1387,11 @@ Each sub-playlist contains sequential 5-second video chunks (.ts or .m4s).`
     keyTakeaways: [
       { title: 'Block Chunking (4MB)', description: 'Compute cryptographic hashes to sync only modified blocks.' },
       { title: 'Cross-Device Notification', description: 'Use WebSockets to alert other devices to pull only new blocks.' }
+    ],
+    resources: [
+      { title: 'Differential Synchronization Algorithm', url: 'https://neil.fraser.name/writing/sync/', type: 'article', authorOrSource: 'Neil Fraser' },
+      { title: 'Differential Synchronization Tech Talk', url: 'https://www.youtube.com/watch?v=S2Hp_1jqpY8', type: 'video', authorOrSource: 'Google Tech Talks' },
+      { title: 'How We Scaled Dropbox Infrastructure', url: 'https://www.youtube.com/watch?v=PE4gwstWhmc', type: 'video', authorOrSource: 'Dropbox Engineering' }
     ],
     hasInteractiveLab: false,
     labType: 'generic'

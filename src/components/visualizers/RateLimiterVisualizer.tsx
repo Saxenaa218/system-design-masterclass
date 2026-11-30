@@ -207,7 +207,7 @@ export const RateLimiterVisualizer: React.FC = () => {
       </div>
 
       {/* Interactive Stage & Controls */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(320px, 390px) 1fr', gap: '20px' }}>
+      <div className="visualizer-grid-2col">
         {/* Visual Animated Bucket Stage */}
         <div className="workbench-panel" style={{ padding: '24px', display: 'flex', flexDirection: 'column', alignItems: 'center', position: 'relative' }}>
           <span className="badge badge-cyan" style={{ position: 'absolute', top: '16px', left: '16px', fontSize: '12px' }}>
@@ -309,7 +309,7 @@ export const RateLimiterVisualizer: React.FC = () => {
           </div>
 
           {/* Metric KPI Cards */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px' }}>
+          <div className="kpi-grid-4">
             <div className="workbench-panel" style={{ padding: '14px 16px' }}>
               <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Total Requests</div>
               <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>{totalReqs}</div>

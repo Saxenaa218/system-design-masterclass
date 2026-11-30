@@ -91,7 +91,7 @@ export const NewsfeedFanoutVisualizer: React.FC = () => {
       </div>
 
       {/* Main Interactive Stage */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 340px) 1fr', gap: '20px' }}>
+      <div className="visualizer-grid-2col">
         {/* Author Post Card */}
         <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -141,7 +141,7 @@ export const NewsfeedFanoutVisualizer: React.FC = () => {
               </span>
             </h4>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+            <div className="estimator-slider-row" style={{ gap: '12px' }}>
               <div style={{ background: 'rgba(255,255,255,0.02)', padding: '12px', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
                 <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Write Amplification</div>
                 <div style={{ fontSize: '18px', fontWeight: 800, color: authorType === 'celebrity' && model === 'push' ? 'var(--accent-rose)' : 'var(--accent-emerald)' }}>

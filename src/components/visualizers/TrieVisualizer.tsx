@@ -166,7 +166,7 @@ export const TrieVisualizer: React.FC = () => {
       </div>
 
       {/* Main Visualizer Stage */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr minmax(280px, 340px)', gap: '20px' }}>
+      <div className="visualizer-grid-2col-reverse">
         {/* Interactive Trie Path Visualization */}
         <div className="glass-panel" style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>

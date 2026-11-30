@@ -13,7 +13,11 @@ export const SheetOverlay = React.forwardRef<
   React.ElementRef<typeof Dialog.Overlay>,
   React.ComponentPropsWithoutRef<typeof Dialog.Overlay>
 >(({ className = '', ...props }, ref) => (
-  <Dialog.Overlay ref={ref} className={`sheet-overlay ${className}`} {...props} />
+  <Dialog.Overlay
+    ref={ref}
+    className={`fixed inset-0 z-[110] bg-[#080808]/50 backdrop-blur-[3px] animate-[sheet-fade-in_180ms_ease_both] ${className}`}
+    {...props}
+  />
 ));
 SheetOverlay.displayName = Dialog.Overlay.displayName;
 
@@ -23,7 +27,11 @@ export const SheetContent = React.forwardRef<
 >(({ className = '', ...props }, ref) => (
   <SheetPortal>
     <SheetOverlay />
-    <Dialog.Content ref={ref} className={`sheet-content ${className}`} {...props} />
+    <Dialog.Content
+      ref={ref}
+      className={`fixed z-[111] outline-none ${className}`}
+      {...props}
+    />
   </SheetPortal>
 ));
 SheetContent.displayName = Dialog.Content.displayName;
