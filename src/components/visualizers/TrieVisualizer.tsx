@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Plus, Sparkles, Database, Layers } from 'lucide-react';
+import { Search, Plus, Sparkles } from 'lucide-react';
 
 interface TrieWord {
   word: string;
@@ -38,7 +38,7 @@ export const TrieVisualizer: React.FC = () => {
     const root: TrieNodeDisplay = { char: 'ROOT', path: '', isEnd: false, topSuggestions: [], children: {} };
 
     // Insert all dictionary items
-    dictionary.forEach(({ word, frequency }) => {
+    dictionary.forEach(({ word }) => {
       let current = root;
       for (let i = 0; i < word.length; i++) {
         const ch = word[i];

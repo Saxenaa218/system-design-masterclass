@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Database, ShieldCheck, AlertTriangle, ArrowRight, RefreshCw, Power } from 'lucide-react';
+import { Power } from 'lucide-react';
 
 interface ReplicaState {
   id: string;
@@ -11,7 +11,7 @@ interface ReplicaState {
 }
 
 export const QuorumVisualizer: React.FC = () => {
-  const [n, setN] = useState<number>(3); // Total replicas
+  const n = 3; // Total replicas
   const [w, setW] = useState<number>(2); // Write quorum
   const [r, setR] = useState<number>(2); // Read quorum
   const [inputVal, setInputVal] = useState<string>('user_name: Alice');
@@ -25,7 +25,6 @@ export const QuorumVisualizer: React.FC = () => {
   const [log, setLog] = useState<string>('Cluster initialized with N=3, W=2, R=2. Strong consistency guaranteed (W + R > N).');
 
   const isStrongConsistency = (w + r) > n;
-  const onlineCount = replicas.filter(rep => rep.isOnline).length;
 
   const toggleNodePower = (id: string) => {
     setReplicas(prev => prev.map(rep => rep.id === id ? { ...rep, isOnline: !rep.isOnline } : rep));

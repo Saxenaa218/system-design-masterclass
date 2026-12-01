@@ -16,7 +16,6 @@ interface LocalCounter {
 declare global {
   // Local fallback makes `npm run dev` usable before a KV connection is added.
   // Production always requires Vercel KV.
-  // eslint-disable-next-line no-var
   var __systemDesignDevRateLimits: Map<string, LocalCounter> | undefined;
 }
 

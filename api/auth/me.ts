@@ -1,8 +1,8 @@
 import { getSessionUser } from '../lib/auth';
-import type { ServerEnvironment } from '../lib/auth';
+import type { ApiRequest, ApiResponse, ServerEnvironment } from '../lib/auth';
 
 /** Returns the minimal signed-in profile needed by the client UI. */
-export default async function handler(request: any, response: any, environment: ServerEnvironment = process.env) {
+export default async function handler(request: ApiRequest, response: ApiResponse, environment: ServerEnvironment = process.env) {
   if (request.method !== 'GET') {
     response.setHeader('Allow', 'GET');
     response.statusCode = 405;

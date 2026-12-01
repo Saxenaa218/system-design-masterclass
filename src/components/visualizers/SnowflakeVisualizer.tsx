@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Hash, Cpu, Calendar, Clock, Terminal } from 'lucide-react';
+import { Sparkles, Hash, Cpu, Clock } from 'lucide-react';
 
 export const SnowflakeVisualizer: React.FC = () => {
   const [datacenterId, setDatacenterId] = useState<number>(1);

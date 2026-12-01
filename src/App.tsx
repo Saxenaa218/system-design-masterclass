@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { CHAPTERS } from './data/chaptersData';
 import { QUIZZES } from './data/quizzesData';
-import { Chapter, CategoryType } from './types';
+import { Chapter, CategoryType, QuizSessionRecord, UserQuizProgress } from './types';
 import { InteractiveArchitectureDiagram } from './components/diagrams/InteractiveArchitectureDiagram';
 import { ConsistentHashingVisualizer } from './components/visualizers/ConsistentHashingVisualizer';
 import { RateLimiterVisualizer } from './components/visualizers/RateLimiterVisualizer';
@@ -12,9 +12,22 @@ import { EstimatorCalculator } from './components/visualizers/EstimatorCalculato
 import { NewsfeedFanoutVisualizer } from './components/visualizers/NewsfeedFanoutVisualizer';
 import { OrderBookVisualizer } from './components/visualizers/OrderBookVisualizer';
 import { QuizModal } from './components/quiz/QuizModal';
+import { QuizSection } from './components/quiz/QuizSection';
 import { InterviewWhiteboardModal } from './components/interview/InterviewWhiteboardModal';
 import { AskAISelection, ContextualAIChatDrawer, SelectionContext } from './components/ai/ContextualAI';
 import { AuthControls } from './components/auth/AuthControls';
+import { LoginPromptModal } from './components/auth/LoginPromptModal';
+import { useAuth } from './lib/authContextValue';
+import {
+  EMPTY_QUIZ_PROGRESS,
+  QuizProgressApiError,
+  QuizProgressApiResponse,
+  fetchUserQuizProgress,
+  recordQuizAnswer,
+  recordQuizSession,
+  resetUserQuizProgress,
+  syncMasteredChapters
+} from './lib/quizProgressClient';
 
 import {
   Layers,
@@ -27,15 +40,12 @@ import {
   Calculator,
   Compass,
   Code2,
-  Menu,
   X,
   Sparkles,
   Sun,
   Moon,
   ArrowRight,
   ArrowLeft,
-  Filter,
-  SlidersHorizontal,
   BookmarkCheck,
   PanelLeftClose,
   PanelLeftOpen,
@@ -43,7 +53,8 @@ import {
   FileText,
   Video,
   FileCode,
-  Globe
+  Globe,
+  Target
 } from 'lucide-react';
 
 const CATEGORIES: CategoryType[] = [
@@ -54,7 +65,58 @@ const CATEGORIES: CategoryType[] = [
   'Advanced Infrastructure'
 ];
 
+type AppView = 'manual' | 'quiz';
+type ManualTab = 'architecture' | 'lab' | 'deepdive' | 'tradeoffs' | 'resources';
+type QuizDifficultyFilter = 'All' | 'Easy' | 'Medium' | 'Hard';
+
+const VALID_TABS = new Set<ManualTab>(['architecture', 'lab', 'deepdive', 'tradeoffs', 'resources']);
+const VALID_CATEGORIES = new Set<string>(['All', ...CATEGORIES]);
+const VALID_DIFFICULTIES = new Set<QuizDifficultyFilter>(['All', 'Easy', 'Medium', 'Hard']);
+
+const parseLocationState = () => {
+  if (typeof window === 'undefined') {
+    return {
+      view: 'manual' as AppView,
+      chapterId: 1,
+      tab: 'architecture' as ManualTab,
+      quizCategory: 'All',
+      quizDifficulty: 'All' as QuizDifficultyFilter,
+      openQuiz: false
+    };
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const view: AppView = params.get('view') === 'quiz' ? 'quiz' : 'manual';
+  const rawChapter = Number(params.get('chapter'));
+  const chapterId = CHAPTERS.some(c => c.id === rawChapter) ? rawChapter : 1;
+  const rawTab = params.get('tab') as ManualTab | null;
+  const tab: ManualTab = rawTab && VALID_TABS.has(rawTab) ? rawTab : 'architecture';
+  const rawCat = params.get('category');
+  const quizCategory = rawCat && VALID_CATEGORIES.has(rawCat) ? rawCat : 'All';
+  const rawDiff = params.get('difficulty') as QuizDifficultyFilter | null;
+  const quizDifficulty: QuizDifficultyFilter = rawDiff && VALID_DIFFICULTIES.has(rawDiff) ? rawDiff : 'All';
+  const openQuiz = params.get('openQuiz') === '1';
+
+  return { view, chapterId, tab, quizCategory, quizDifficulty, openQuiz };
+};
+
+const arrayToMasteredMap = (ids: number[]): { [id: number]: boolean } => {
+  const next: { [id: number]: boolean } = {};
+  ids.forEach(id => {
+    next[id] = true;
+  });
+  return next;
+};
+
+const masteredMapToArray = (map: { [id: number]: boolean }): number[] =>
+  Object.keys(map)
+    .map(Number)
+    .filter(id => Number.isInteger(id) && id > 0 && Boolean(map[id]));
+
 export const App: React.FC = () => {
+  const { user, isReady: authReady } = useAuth();
+  const initialLoc = useMemo(() => parseLocationState(), []);
+
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
       const saved = localStorage.getItem('system_design_theme');
@@ -64,19 +126,30 @@ export const App: React.FC = () => {
     }
   });
 
-  const [selectedChapterId, setSelectedChapterId] = useState<number>(1);
-  const [activeTab, setActiveTab] = useState<'architecture' | 'lab' | 'deepdive' | 'tradeoffs' | 'resources'>('architecture');
+  const [activeView, setActiveView] = useState<AppView>(initialLoc.view);
+  const [selectedChapterId, setSelectedChapterId] = useState<number>(initialLoc.chapterId);
+  const [activeTab, setActiveTab] = useState<ManualTab>(initialLoc.tab);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [quizCategory, setQuizCategory] = useState<string>(initialLoc.quizCategory);
+  const [quizDifficulty, setQuizDifficulty] = useState<QuizDifficultyFilter>(initialLoc.quizDifficulty);
   const [filterMasteredOnly, setFilterMasteredOnly] = useState<boolean>(false);
-  const [masteredChapters, setMasteredChapters] = useState<{ [id: number]: boolean }>(() => {
-    try {
-      const saved = localStorage.getItem('mastered_chapters');
-      return saved ? JSON.parse(saved) : {};
-    } catch {
-      return {};
-    }
-  });
+  const [masteredChapters, setMasteredChapters] = useState<{ [id: number]: boolean }>({});
+
+  const [quizProgress, setQuizProgress] = useState<UserQuizProgress>(EMPTY_QUIZ_PROGRESS);
+  const [progressLoading, setProgressLoading] = useState<boolean>(false);
+  const [progressError, setProgressError] = useState<string | null>(null);
+  const [isSavingProgress, setIsSavingProgress] = useState<boolean>(false);
+  const [loginPrompt, setLoginPrompt] = useState<{
+    open: boolean;
+    title?: string;
+    description?: string;
+    returnTo?: string;
+  }>({ open: false });
+
+  const pendingOpenQuizRef = useRef<boolean>(initialLoc.openQuiz);
+  const saveQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const pendingSavesCountRef = useRef<number>(0);
 
   const [showQuizModal, setShowQuizModal] = useState<boolean>(false);
   const [showInterviewModal, setShowInterviewModal] = useState<boolean>(false);
@@ -89,12 +162,122 @@ export const App: React.FC = () => {
   });
   const [askAIRequest, setAskAIRequest] = useState<{ selection: string; context: SelectionContext } | null>(null);
 
+  // Sync URL query params with current view/chapter/tab/filters so OAuth returnTo always restores the exact page
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams();
+    if (activeView === 'quiz') {
+      params.set('view', 'quiz');
+      if (quizCategory !== 'All') params.set('category', quizCategory);
+      if (quizDifficulty !== 'All') params.set('difficulty', quizDifficulty);
+    } else {
+      if (selectedChapterId !== 1 || activeTab !== 'architecture') {
+        params.set('chapter', String(selectedChapterId));
+      }
+      if (activeTab !== 'architecture') {
+        params.set('tab', activeTab);
+      }
+    }
+    const qs = params.toString();
+    const nextUrl = `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (currentUrl !== nextUrl && !pendingOpenQuizRef.current) {
+      window.history.replaceState(null, '', nextUrl);
+    }
+  }, [activeView, selectedChapterId, activeTab, quizCategory, quizDifficulty]);
+
+  // Support browser back/forward navigation
+  useEffect(() => {
+    const onPopState = () => {
+      const loc = parseLocationState();
+      setActiveView(loc.view);
+      setSelectedChapterId(loc.chapterId);
+      setActiveTab(loc.tab);
+      setQuizCategory(loc.quizCategory);
+      setQuizDifficulty(loc.quizDifficulty);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const openLoginPrompt = useCallback((description?: string, returnTo?: string, title?: string) => {
+    setLoginPrompt({
+      open: true,
+      ...(title ? { title } : {}),
+      ...(description ? { description } : {}),
+      ...(returnTo ? { returnTo } : {})
+    });
+  }, []);
+
+  // Load saved quiz progress & mastered chapters for the signed-in user
+  useEffect(() => {
+    if (!authReady) return;
+
+    let active = true;
+    const controller = new AbortController();
+
+    if (!user) {
+      queueMicrotask(() => {
+        if (!active) return;
+        setQuizProgress(EMPTY_QUIZ_PROGRESS);
+        setMasteredChapters({});
+        setProgressLoading(false);
+        setProgressError(null);
+      });
+      if (pendingOpenQuizRef.current) {
+        pendingOpenQuizRef.current = false;
+        const cleanParams = new URLSearchParams(window.location.search);
+        cleanParams.delete('openQuiz');
+        const qs = cleanParams.toString();
+        window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`);
+      }
+      return () => {
+        active = false;
+      };
+    }
+
+    queueMicrotask(() => {
+      if (!active) return;
+      setProgressLoading(true);
+      setProgressError(null);
+    });
+
+    void fetchUserQuizProgress(controller.signal)
+      .then(payload => {
+        if (!active) return;
+        setQuizProgress(payload.quizProgress);
+        setMasteredChapters(arrayToMasteredMap(payload.masteredChapters));
+        if (pendingOpenQuizRef.current) {
+          pendingOpenQuizRef.current = false;
+          setShowQuizModal(true);
+          const cleanParams = new URLSearchParams(window.location.search);
+          cleanParams.delete('openQuiz');
+          const qs = cleanParams.toString();
+          window.history.replaceState(null, '', `${window.location.pathname}${qs ? `?${qs}` : ''}${window.location.hash}`);
+        }
+      })
+      .catch(error => {
+        if (!active || (error instanceof DOMException && error.name === 'AbortError')) return;
+        setProgressError(error instanceof Error ? error.message : 'Failed to load saved quiz progress.');
+      })
+      .finally(() => {
+        if (active) setProgressLoading(false);
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [authReady, user]);
+
   // Sync theme with document root & local storage
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     try {
       localStorage.setItem('system_design_theme', theme);
-    } catch {}
+    } catch {
+      // Ignore storage write errors (private mode or quota).
+    }
   }, [theme]);
 
   const toggleTheme = () => {
@@ -144,19 +327,112 @@ export const App: React.FC = () => {
     return counts;
   }, []);
 
+  const enqueueProgressSave = useCallback((operation: () => Promise<QuizProgressApiResponse>) => {
+    pendingSavesCountRef.current += 1;
+    setIsSavingProgress(true);
+    const task = saveQueueRef.current.then(async () => {
+      try {
+        const updated = await operation();
+        setQuizProgress(updated.quizProgress);
+        setMasteredChapters(arrayToMasteredMap(updated.masteredChapters));
+        setProgressError(null);
+      } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unable to save quiz progress.';
+        setProgressError(message);
+        if (error instanceof QuizProgressApiError && error.status === 401) {
+          openLoginPrompt('Your session expired. Please sign in again to keep saving your quiz progress.');
+        }
+      } finally {
+        pendingSavesCountRef.current = Math.max(0, pendingSavesCountRef.current - 1);
+        if (pendingSavesCountRef.current === 0) {
+          setIsSavingProgress(false);
+        }
+      }
+    });
+    saveQueueRef.current = task;
+    return task;
+  }, [openLoginPrompt]);
+
+  const handleRecordAnswer = useCallback(async (
+    questionId: string,
+    selectedIndex: number,
+    isCorrect: boolean
+  ) => {
+    if (!user) return;
+    const nowIso = new Date().toISOString();
+    setQuizProgress(prev => {
+      const existing = prev.questionProgress[questionId];
+      return {
+        ...prev,
+        questionProgress: {
+          ...prev.questionProgress,
+          [questionId]: {
+            attempts: (existing?.attempts ?? 0) + 1,
+            correctCount: (existing?.correctCount ?? 0) + (isCorrect ? 1 : 0),
+            lastSelectedIndex: selectedIndex,
+            isCorrect,
+            mastered: isCorrect,
+            lastAnsweredAt: nowIso
+          }
+        },
+        updatedAt: nowIso
+      };
+    });
+    await enqueueProgressSave(() => recordQuizAnswer({ questionId, selectedIndex, isCorrect }));
+  }, [enqueueProgressSave, user]);
+
+  const handleRecordSession = useCallback(async (
+    session: QuizSessionRecord,
+    masteredChapterId?: number
+  ) => {
+    if (!user) return;
+    let nextMasteredIds: number[] | undefined;
+    if (masteredChapterId && !masteredChapters[masteredChapterId]) {
+      const updatedMap = { ...masteredChapters, [masteredChapterId]: true };
+      setMasteredChapters(updatedMap);
+      nextMasteredIds = masteredMapToArray(updatedMap);
+    }
+
+    setQuizProgress(prev => ({
+      ...prev,
+      sessions: [session, ...prev.sessions.filter(item => item.id !== session.id)].slice(0, 50),
+      updatedAt: session.completedAt
+    }));
+
+    await enqueueProgressSave(() => recordQuizSession(session, nextMasteredIds));
+  }, [enqueueProgressSave, masteredChapters, user]);
+
+  const handleResetProgress = useCallback(async () => {
+    if (!user) return;
+    setQuizProgress(EMPTY_QUIZ_PROGRESS);
+    await enqueueProgressSave(() => resetUserQuizProgress());
+  }, [enqueueProgressSave, user]);
+
   const toggleMastery = (id: number) => {
     const updated = { ...masteredChapters, [id]: !masteredChapters[id] };
     setMasteredChapters(updated);
-    try {
-      localStorage.setItem('mastered_chapters', JSON.stringify(updated));
-    } catch {}
+    if (user) {
+      void enqueueProgressSave(() => syncMasteredChapters(masteredMapToArray(updated)));
+    }
   };
 
   const selectChapter = (id: number) => {
+    setActiveView('manual');
     setSelectedChapterId(id);
     if (typeof window !== 'undefined' && window.innerWidth < 1024) {
       setSidebarOpen(false);
     }
+  };
+
+  const handleOpenChapterQuiz = () => {
+    if (!user) {
+      openLoginPrompt(
+        `Sign in with Google to practice Chapter ${activeChapter.number}'s quiz and save your score & question mastery.`,
+        `/?chapter=${activeChapter.id}&tab=${activeTab}&openQuiz=1`
+      );
+      return;
+    }
+    setShowQuizModal(true);
   };
 
   const masteredCount = Object.values(masteredChapters).filter(Boolean).length;
@@ -212,15 +488,12 @@ export const App: React.FC = () => {
       {/* Precision Top Utility Bar */}
       <header className="app-header">
         <div className="app-brand">
-          <button
-            className="btn btn-ghost btn-icon sidebar-toggle-btn"
-            onClick={() => setSidebarOpen(prev => !prev)}
-            aria-label={sidebarOpen ? "Close chapter navigator" : "Open chapter navigator"}
-            title={sidebarOpen ? "Close navigator" : "Open navigator"}
+          <div
+            className="brand-lockup"
+            onClick={() => setActiveView('manual')}
+            style={{ cursor: 'pointer' }}
+            title="Go to Study Manual"
           >
-            {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
-          </button>
-          <div className="brand-lockup">
             <div className="brand-logo-box">
               <Layers size={20} color="var(--signal-cyan)" />
             </div>
@@ -248,6 +521,21 @@ export const App: React.FC = () => {
               <div style={{ width: `${progressPercent}%`, height: '100%', background: 'var(--signal-emerald)' }} />
             </div>
           </div>
+
+          <button
+            className={`btn ${activeView === 'quiz' ? 'btn-accent' : 'btn-secondary'} header-action-btn`}
+            onClick={() => setActiveView(prev => (prev === 'quiz' ? 'manual' : 'quiz'))}
+            title={activeView === 'quiz' ? 'Return to Study Manual' : `Practice Quizzes (${QUIZZES.length} questions across ${CHAPTERS.length} modules)`}
+          >
+            {activeView === 'quiz' ? (
+              <BookOpen size={15} />
+            ) : (
+              <Target size={15} color="var(--signal-cyan)" />
+            )}
+            <span className="header-btn-label">
+              {activeView === 'quiz' ? 'Study Manual' : 'Quiz Arena'}
+            </span>
+          </button>
 
           <button
             className="btn btn-secondary header-action-btn"
@@ -282,14 +570,55 @@ export const App: React.FC = () => {
       </header>
 
       {/* Backdrop for mobile & tablet off-canvas sidebar */}
-      <div
-        className={`sidebar-backdrop ${sidebarOpen ? 'is-visible' : ''}`}
-        onClick={() => setSidebarOpen(false)}
-        aria-hidden="true"
-      />
+      {activeView === 'manual' && (
+        <div
+          className={`sidebar-backdrop ${sidebarOpen ? 'is-visible' : ''}`}
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
       {/* Main Workspace Layout */}
       <div className="workspace" style={{ display: 'flex', flex: 1, position: 'relative', minWidth: 0, width: '100%', maxWidth: '100vw', height: 'calc(100dvh - 64px)', overflow: 'hidden' }}>
+        {activeView === 'quiz' ? (
+          <QuizSection
+            chapters={CHAPTERS}
+            questions={QUIZZES}
+            user={user}
+            authReady={authReady}
+            progress={quizProgress}
+            progressLoading={progressLoading}
+            progressError={progressError}
+            isSavingProgress={isSavingProgress}
+            selectedCategory={quizCategory}
+            selectedDifficulty={quizDifficulty}
+            onCategoryChange={setQuizCategory}
+            onDifficultyChange={setQuizDifficulty}
+            onRequireLogin={reason => openLoginPrompt(reason)}
+            onRecordAnswer={handleRecordAnswer}
+            onRecordSession={handleRecordSession}
+            onResetProgress={handleResetProgress}
+            onOpenChapter={chapterId => {
+              setSelectedChapterId(chapterId);
+              setActiveView('manual');
+            }}
+            onBackToManual={() => setActiveView('manual')}
+          />
+        ) : (
+        <>
+        {/* Mobile floating trigger to reopen sidebar when closed */}
+        {!sidebarOpen && (
+          <button
+            onClick={() => setSidebarOpen(true)}
+            className="sidebar-mobile-open-pill sidebar-toggle-btn-open"
+            title="Open chapter navigator"
+            aria-label="Open chapter navigator"
+          >
+            <PanelLeftOpen size={14} color="var(--signal-cyan)" />
+            <span>Modules ({filteredChapters.length})</span>
+          </button>
+        )}
+
         {/* Left Chapter Navigator Sidebar */}
         <aside
           className={`nav-sidebar ${sidebarOpen ? 'is-open' : 'is-collapsed'}`}
@@ -303,7 +632,7 @@ export const App: React.FC = () => {
               </span>
               <button
                 onClick={() => setSidebarOpen(false)}
-                className="btn btn-ghost btn-icon btn-sm"
+                className="btn btn-ghost btn-icon btn-sm sidebar-toggle-btn-close"
                 title="Close navigator"
                 aria-label="Close navigator"
               >
@@ -447,8 +776,9 @@ export const App: React.FC = () => {
                 <span className="sidebar-header-title">Modules ({filteredChapters.length})</span>
                 <button
                   onClick={() => setSidebarOpen(true)}
-                  className="btn btn-ghost btn-icon btn-sm"
+                  className="btn btn-ghost btn-icon btn-sm sidebar-toggle-btn-open"
                   title="Expand navigator (360px)"
+                  aria-label="Expand navigator"
                 >
                   <PanelLeftOpen size={15} color="var(--signal-cyan)" />
                 </button>
@@ -544,7 +874,7 @@ export const App: React.FC = () => {
 
                 <button
                   className="btn btn-primary"
-                  onClick={() => setShowQuizModal(true)}
+                  onClick={handleOpenChapterQuiz}
                 >
                   <Award size={15} /> Knowledge Quiz ({activeChapterQuizzes.length})
                 </button>
@@ -572,19 +902,19 @@ export const App: React.FC = () => {
 
           {/* Interactive Navigation Tabs */}
           <div className="chapter-tabs">
-            {[
+            {([
               { id: 'architecture', label: 'Visual Architecture & Flow', icon: Compass },
               { id: 'lab', label: 'Interactive Simulation Lab', icon: Zap },
               { id: 'deepdive', label: 'Deep Dive & Schemas', icon: Code2 },
               { id: 'tradeoffs', label: 'Trade-off Matrix', icon: BookOpen },
               { id: 'resources', label: `Engineering Resources ${activeChapter.resources && activeChapter.resources.length > 0 ? `(${activeChapter.resources.length})` : ''}`, icon: ExternalLink },
-            ].map(t => {
+            ] as const).map(t => {
               const Icon = t.icon;
               const isActive = activeTab === t.id;
               return (
                 <button
                   key={t.id}
-                  onClick={() => setActiveTab(t.id as any)}
+                  onClick={() => setActiveTab(t.id)}
                   className={`btn ${isActive ? 'btn-primary' : 'btn-secondary'}`}
                 >
                   <Icon size={15} /> {t.label}
@@ -787,38 +1117,66 @@ export const App: React.FC = () => {
           </div>
         </main>
         </div>
+        </>
+        )}
       </div>
 
       {/* Modals */}
       {showQuizModal && (
         <QuizModal
           questions={activeChapterQuizzes}
+          chapterId={activeChapter.id}
           chapterTitle={activeChapter.title}
           onClose={() => setShowQuizModal(false)}
           onMastered={() => toggleMastery(activeChapter.id)}
+          onRecordAnswer={handleRecordAnswer}
+          onRecordSession={handleRecordSession}
         />
       )}
+
+      <LoginPromptModal
+        open={loginPrompt.open}
+        onClose={() => setLoginPrompt({ open: false })}
+        title={loginPrompt.title}
+        description={loginPrompt.description}
+        returnTo={loginPrompt.returnTo}
+      />
 
       {showInterviewModal && (
         <InterviewWhiteboardModal onClose={() => setShowInterviewModal(false)} />
       )}
 
       {showEstimatorModal && (
-        <div className="modal-overlay">
-          <div className="workbench-panel estimator-modal" style={{ maxWidth: '980px', width: '100%', maxHeight: '90vh', overflowY: 'auto', position: 'relative' }}>
-            <button
-              onClick={() => setShowEstimatorModal(false)}
-              className="btn btn-ghost btn-icon"
-              style={{ position: 'absolute', top: '12px', right: '14px', zIndex: 10 }}
-              title="Close estimator"
-              aria-label="Close estimator"
-            >
-              <X size={16} />
-            </button>
-            <h3 className="estimator-modal-title" style={{ color: 'var(--text-primary)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Calculator size={20} color="var(--signal-cyan)" />
-              Universal Back-of-the-Envelope Estimation Workbench
-            </h3>
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="estimator-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowEstimatorModal(false);
+          }}
+        >
+          <div className="workbench-panel estimator-modal">
+            <div className="estimator-modal-header">
+              <div className="estimator-modal-title-wrap">
+                <h3 id="estimator-modal-title" className="estimator-modal-title">
+                  <Calculator size={20} color="var(--signal-cyan)" style={{ flexShrink: 0 }} />
+                  <span>Universal Back-of-the-Envelope Estimation Workbench</span>
+                </h3>
+                <p className="estimator-modal-subtitle">
+                  Model DAU, read/write QPS, multi-year storage, 80/20 cache footprint, and network bandwidth.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEstimatorModal(false)}
+                className="btn btn-secondary btn-icon estimator-modal-close"
+                title="Close estimator"
+                aria-label="Close estimator"
+              >
+                <X size={16} />
+              </button>
+            </div>
             <EstimatorCalculator />
           </div>
         </div>

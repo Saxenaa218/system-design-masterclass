@@ -43,7 +43,7 @@ sd_install() {
 # ─────────────────────────────────────────────────────────────────────────────
 # SECTION 2 — THEME SYSTEM KNOWLEDGE
 # ─────────────────────────────────────────────────────────────────────────────
-# Design language: "BlackBox Brutalist" — sharp corners, near-black/off-white,
+# Design language: "Signal Brutalist" — sharp corners, near-black/off-white,
 # vivid orange (#ff6901) as the single accent. Two modes: dark (default) & light.
 #
 # HOW IT WORKS
@@ -88,7 +88,7 @@ sd_install() {
 sd_theme() {
   cat <<'THEME'
 ╔══════════════════════════════════════════════════════╗
-║          THEME SYSTEM — BlackBox Brutalist           ║
+║           THEME SYSTEM — Signal Brutalist            ║
 ╠══════════════════════════════════════════════════════╣
 ║  Modes       dark (default)  │  light                ║
 ║  Toggle key  localStorage["system_design_theme"]     ║

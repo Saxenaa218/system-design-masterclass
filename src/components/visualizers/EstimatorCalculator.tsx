@@ -166,8 +166,8 @@ export const EstimatorCalculator: React.FC = () => {
         </div>
 
         {/* Live KPI Metric Cards & Formulas */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: '14px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '14px' }}>
             {/* QPS */}
             <div className="workbench-panel" style={{ padding: '16px 18px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: 'var(--signal-cyan)', fontWeight: 600 }}>
@@ -221,7 +221,7 @@ export const EstimatorCalculator: React.FC = () => {
             </div>
 
             {/* Network Bandwidth */}
-            <div className="workbench-panel" style={{ padding: '16px 18px', gridColumn: 'span 2' }}>
+            <div className="workbench-panel" style={{ padding: '16px 18px', gridColumn: '1 / -1' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: 'var(--signal-amber)', fontWeight: 600 }}>
                 <Wifi size={15} /> Network Bandwidth
               </div>

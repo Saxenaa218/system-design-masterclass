@@ -132,15 +132,25 @@ export const AskAISelection: React.FC<AskAISelectionProps> = ({ context, onAsk }
   );
 };
 
-export const ContextualAIChatDrawer: React.FC<AskAIChatDrawerProps> = ({ request, onOpenChange }) => {
+const buildInitialSelectedMessage = (request: NonNullable<AskAIChatDrawerProps['request']>): ChatMessage => ({
+  id: 'initial-selection',
+  role: 'user',
+  body: `Explain this selected passage:\n\n“${request.selection}”\n\nCurrent page context: ${request.context.chapter} → ${request.context.tab} → ${request.context.section}`
+});
+
+const ContextualAIChatSession: React.FC<{ request: NonNullable<AskAIChatDrawerProps['request']> }> = ({ request }) => {
   const [draft, setDraft] = useState('');
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [isSending, setIsSending] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [
+    buildInitialSelectedMessage(request),
+    { id: 'initial-answer', role: 'assistant', body: '', isStreaming: true }
+  ]);
+  const [isSending, setIsSending] = useState(true);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const chatScrollRef = useRef<HTMLDivElement>(null);
   const streamTextRef = useRef('');
   const streamFrameRef = useRef<number | null>(null);
   const activeControllerRef = useRef<AbortController | null>(null);
+  const nextIdRef = useRef(0);
 
   const scrollToLatest = useCallback(() => {
     const chatScroll = chatScrollRef.current;
@@ -208,47 +218,33 @@ export const ContextualAIChatDrawer: React.FC<AskAIChatDrawerProps> = ({ request
   }, [flushStreamText, queueStreamDelta]);
 
   useEffect(() => {
-    activeControllerRef.current?.abort();
-    if (streamFrameRef.current !== null) window.cancelAnimationFrame(streamFrameRef.current);
-    streamFrameRef.current = null;
-    setDraft('');
-
-    if (!request) {
-      setMessages([]);
-      setIsSending(false);
-      return;
-    }
-
-    const selectedMessage: ChatMessage = {
-      id: `selection-${Date.now()}`,
-      role: 'user',
-      body: `Explain this selected passage:\n\n“${request.selection}”\n\nCurrent page context: ${request.context.chapter} → ${request.context.tab} → ${request.context.section}`
-    };
-    const pendingMessage: ChatMessage = { id: `auto-answer-${Date.now()}`, role: 'assistant', body: '', isStreaming: true };
+    const selectedMessage = buildInitialSelectedMessage(request);
     const controller = new AbortController();
     activeControllerRef.current = controller;
-    setMessages([selectedMessage, pendingMessage]);
-    setIsSending(true);
     requestAnimationFrame(scrollToLatest);
 
     const timer = window.setTimeout(() => {
-      void streamReply(request, [selectedMessage], pendingMessage.id, 'explain_selection', controller);
+      void streamReply(request, [selectedMessage], 'initial-answer', 'explain_selection', controller);
     }, 900);
     const focusTimer = window.setTimeout(() => textareaRef.current?.focus(), 180);
 
     return () => {
       window.clearTimeout(timer);
       window.clearTimeout(focusTimer);
+      if (streamFrameRef.current !== null) window.cancelAnimationFrame(streamFrameRef.current);
+      streamFrameRef.current = null;
       controller.abort();
     };
   }, [request, scrollToLatest, streamReply]);
 
-  const sendMessage = async (messageOverride?: string) => {
+  const sendMessage = useCallback(async (messageOverride?: string) => {
     const message = (messageOverride || draft).trim();
-    if (!message || !request || isSending) return;
+    if (!message || isSending) return;
 
-    const userMessage: ChatMessage = { id: `user-${Date.now()}`, role: 'user', body: message };
-    const pendingMessage: ChatMessage = { id: `pending-${Date.now()}`, role: 'assistant', body: '', isStreaming: true };
+    nextIdRef.current += 1;
+    const turnId = nextIdRef.current;
+    const userMessage: ChatMessage = { id: `user-${turnId}`, role: 'user', body: message };
+    const pendingMessage: ChatMessage = { id: `pending-${turnId}`, role: 'assistant', body: '', isStreaming: true };
     const conversation = [...messages, userMessage];
     const controller = new AbortController();
 
@@ -257,86 +253,95 @@ export const ContextualAIChatDrawer: React.FC<AskAIChatDrawerProps> = ({ request
     activeControllerRef.current = controller;
     requestAnimationFrame(scrollToLatest);
     void streamReply(request, conversation, pendingMessage.id, 'answer_question', controller);
-  };
+  }, [draft, isSending, messages, request, scrollToLatest, streamReply]);
 
   return (
-    <Sheet open={Boolean(request)} onOpenChange={onOpenChange}>
-      <SheetContent className="ai-chat-sheet" aria-describedby="ai-chat-description">
-        <div className="ai-chat-header">
-          <div>
-            <div className="ai-eyebrow"><Sparkles size={14} /> Contextual AI</div>
-            <SheetTitle className="ai-chat-title">Explain this passage</SheetTitle>
-            <SheetDescription id="ai-chat-description" className="ai-chat-description">
-              Your conversation is grounded in the section you selected.
-            </SheetDescription>
-          </div>
-          <SheetClose className="ai-sheet-close" aria-label="Close explanation panel"><X size={18} /></SheetClose>
+    <>
+      <div className="ai-context-strip">
+        <FileText size={15} />
+        <div>
+          <div className="ai-context-title">{request.context.chapter}</div>
+          <div className="ai-context-detail">{request.context.tab} <ChevronRight size={12} /> {request.context.section}</div>
         </div>
+      </div>
 
-        {request && (
-          <div className="ai-context-strip">
-            <FileText size={15} />
-            <div>
-              <div className="ai-context-title">{request.context.chapter}</div>
-              <div className="ai-context-detail">{request.context.tab} <ChevronRight size={12} /> {request.context.section}</div>
-            </div>
-          </div>
-        )}
-
-        <div ref={chatScrollRef} className="ai-chat-scroll" data-ai-ignore>
-          <div className="ai-chat-thread">
-            {messages.map((message, index) => (
-              <React.Fragment key={message.id}>
-                <div className={`ai-message ai-message-${message.role}`}>
-                  <div className="ai-message-icon">
-                    {message.role === 'assistant' ? <Bot size={15} /> : <MessageSquareText size={15} />}
-                  </div>
-                  <div className={`ai-message-bubble${message.isStreaming ? ' ai-message-streaming' : ''}`}>
-                    {message.body
-                      ? message.role === 'assistant' ? <MarkdownAnswer>{message.body}</MarkdownAnswer> : message.body
-                      : message.isStreaming && <span className="ai-thinking">Reading your selected context<span className="ai-thinking-dots" aria-hidden="true">…</span></span>}
-                    {message.isStreaming && message.body && <span className="ai-stream-cursor" aria-hidden="true" />}
-                  </div>
+      <div ref={chatScrollRef} className="ai-chat-scroll" data-ai-ignore>
+        <div className="ai-chat-thread">
+          {messages.map((message, index) => (
+            <React.Fragment key={message.id}>
+              <div className={`ai-message ai-message-${message.role}`}>
+                <div className="ai-message-icon">
+                  {message.role === 'assistant' ? <Bot size={15} /> : <MessageSquareText size={15} />}
                 </div>
-                {message.role === 'assistant' && !message.isStreaming && index === messages.length - 1 && message.body && (
-                  <div className="ai-follow-ups" aria-label="Explore this explanation further">
-                    <span>Explore</span>
-                    {EXPLANATION_FOLLOW_UPS.map(({ label, prompt, icon: Icon }) => (
-                      <button key={label} type="button" onClick={() => sendMessage(prompt)} disabled={isSending}>
-                        <Icon size={13} /> {label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </React.Fragment>
-            ))}
-          </div>
+                <div className={`ai-message-bubble${message.isStreaming ? ' ai-message-streaming' : ''}`}>
+                  {message.body
+                    ? message.role === 'assistant' ? <MarkdownAnswer>{message.body}</MarkdownAnswer> : message.body
+                    : message.isStreaming && <span className="ai-thinking">Reading your selected context<span className="ai-thinking-dots" aria-hidden="true">…</span></span>}
+                  {message.isStreaming && message.body && <span className="ai-stream-cursor" aria-hidden="true" />}
+                </div>
+              </div>
+              {message.role === 'assistant' && !message.isStreaming && index === messages.length - 1 && message.body && (
+                <div className="ai-follow-ups" aria-label="Explore this explanation further">
+                  <span>Explore</span>
+                  {EXPLANATION_FOLLOW_UPS.map(({ label, prompt, icon: Icon }) => (
+                    <button key={label} type="button" onClick={() => sendMessage(prompt)} disabled={isSending}>
+                      <Icon size={13} /> {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </React.Fragment>
+          ))}
         </div>
+      </div>
 
-        <div className="ai-composer" data-ai-ignore>
-          <label htmlFor="ai-question" className="ai-composer-label">Your question</label>
-          <textarea
-            ref={textareaRef}
-            id="ai-question"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.shiftKey) {
-                event.preventDefault();
-                sendMessage();
-              }
-            }}
-            placeholder="Ask for an explanation, trade-off, or example…"
-            rows={3}
-          />
-          <div className="ai-composer-footer">
-            <span>Enter to send · Shift + Enter for a new line</span>
-            <button type="button" className="btn btn-primary ai-send-button" onClick={() => void sendMessage()} disabled={!draft.trim() || isSending}>
-              {isSending ? <>Sending <LoaderCircle className="ai-spinner" size={15} /></> : <>Send <CornerDownLeft size={15} /></>}
-            </button>
-          </div>
+      <div className="ai-composer" data-ai-ignore>
+        <label htmlFor="ai-question" className="ai-composer-label">Your question</label>
+        <textarea
+          ref={textareaRef}
+          id="ai-question"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.shiftKey) {
+              event.preventDefault();
+              sendMessage();
+            }
+          }}
+          placeholder="Ask for an explanation, trade-off, or example…"
+          rows={3}
+        />
+        <div className="ai-composer-footer">
+          <span>Enter to send · Shift + Enter for a new line</span>
+          <button type="button" className="btn btn-primary ai-send-button" onClick={() => void sendMessage()} disabled={!draft.trim() || isSending}>
+            {isSending ? <>Sending <LoaderCircle className="ai-spinner" size={15} /></> : <>Send <CornerDownLeft size={15} /></>}
+          </button>
         </div>
-      </SheetContent>
-    </Sheet>
+      </div>
+    </>
   );
 };
+
+export const ContextualAIChatDrawer: React.FC<AskAIChatDrawerProps> = ({ request, onOpenChange }) => (
+  <Sheet open={Boolean(request)} onOpenChange={onOpenChange}>
+    <SheetContent className="ai-chat-sheet" aria-describedby="ai-chat-description">
+      <div className="ai-chat-header">
+        <div>
+          <div className="ai-eyebrow"><Sparkles size={14} /> Contextual AI</div>
+          <SheetTitle className="ai-chat-title">Explain this passage</SheetTitle>
+          <SheetDescription id="ai-chat-description" className="ai-chat-description">
+            Your conversation is grounded in the section you selected.
+          </SheetDescription>
+        </div>
+        <SheetClose className="ai-sheet-close" aria-label="Close explanation panel"><X size={18} /></SheetClose>
+      </div>
+
+      {request && (
+        <ContextualAIChatSession
+          key={`${request.context.chapter}::${request.context.tab}::${request.context.section}::${request.selection}`}
+          request={request}
+        />
+      )}
+    </SheetContent>
+  </Sheet>
+);

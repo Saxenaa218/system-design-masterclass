@@ -1,10 +1,10 @@
 import { createTutorStream, parseTutorRequest } from '../ai.server';
 import { getSessionUser } from './lib/auth';
 import { enforceAiRateLimit } from './lib/rate-limit';
-import type { ServerEnvironment } from './lib/auth';
+import type { ApiRequest, ApiResponse, ServerEnvironment } from './lib/auth';
 
 /** Vercel serverless route used by deployed builds. */
-export default async function handler(request: any, response: any, environment: ServerEnvironment = process.env) {
+export default async function handler(request: ApiRequest, response: ApiResponse, environment: ServerEnvironment = process.env) {
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST');
     response.statusCode = 405;

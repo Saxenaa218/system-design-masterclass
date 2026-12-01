@@ -116,11 +116,41 @@ export interface Chapter {
 export interface QuizQuestion {
   id: string;
   chapterId: number;
+  topic?: string;
   question: string;
   options: string[];
   correctIndex: number;
   explanation: string;
   difficulty: 'Easy' | 'Medium' | 'Hard';
+}
+
+export interface QuestionProgressEntry {
+  attempts: number;
+  correctCount: number;
+  lastSelectedIndex: number;
+  isCorrect: boolean;
+  mastered: boolean;
+  lastAnsweredAt: string;
+}
+
+export type QuizPracticeMode = 'full' | 'category' | 'chapter' | 'missed' | 'difficulty';
+
+export interface QuizSessionRecord {
+  id: string;
+  mode: QuizPracticeMode;
+  label: string;
+  totalQuestions: number;
+  correctCount: number;
+  scorePercent: number;
+  durationSec?: number;
+  chapterIds: number[];
+  completedAt: string;
+}
+
+export interface UserQuizProgress {
+  questionProgress: Record<string, QuestionProgressEntry>;
+  sessions: QuizSessionRecord[];
+  updatedAt?: string;
 }
 
 export interface EstimationPreset {

@@ -1,8 +1,8 @@
 import { finishGoogleSignIn } from '../../lib/google-auth';
-import type { ServerEnvironment } from '../../lib/auth';
+import type { ApiRequest, ApiResponse, ServerEnvironment } from '../../lib/auth';
 
 /** Verifies Google's callback, upserts the user, then establishes an httpOnly session. */
-export default async function handler(request: any, response: any, environment: ServerEnvironment = process.env) {
+export default async function handler(request: ApiRequest, response: ApiResponse, environment: ServerEnvironment = process.env) {
   if (request.method !== 'GET') {
     response.setHeader('Allow', 'GET');
     response.statusCode = 405;

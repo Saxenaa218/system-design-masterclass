@@ -1,18 +1,12 @@
 import React, { useState } from 'react';
-import { Send, Users, Zap, Database, Layers, CheckCircle } from 'lucide-react';
+import { Send } from 'lucide-react';
 
-interface PostEvent {
-  author: string;
-  isCelebrity: boolean;
-  content: string;
-  followersCount: number;
-  time: string;
-}
+type FanoutModel = 'push' | 'pull' | 'hybrid';
 
 export const NewsfeedFanoutVisualizer: React.FC = () => {
-  const [model, setModel] = useState<'push' | 'pull' | 'hybrid'>('hybrid');
+  const [model, setModel] = useState<FanoutModel>('hybrid');
   const [authorType, setAuthorType] = useState<'regular' | 'celebrity'>('regular');
-  const [followerCount, setFollowerCount] = useState<number>(150);
+  const followerCount = 150;
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
   const [fanoutProgress, setFanoutProgress] = useState<number>(0);
   const [feedLogs, setFeedLogs] = useState<string[]>([]);
@@ -57,13 +51,13 @@ export const NewsfeedFanoutVisualizer: React.FC = () => {
       <div className="glass-panel" style={{ padding: '14px 20px', display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', gap: '8px' }}>
           {[
-            { id: 'hybrid', label: 'Hybrid Architecture (Industry Standard)' },
-            { id: 'push', label: 'Pure Fanout-on-Write (Push)' },
-            { id: 'pull', label: 'Pure Fanout-on-Read (Pull)' }
+            { id: 'hybrid' as const, label: 'Hybrid Architecture (Industry Standard)' },
+            { id: 'push' as const, label: 'Pure Fanout-on-Write (Push)' },
+            { id: 'pull' as const, label: 'Pure Fanout-on-Read (Pull)' }
           ].map(m => (
             <button
               key={m.id}
-              onClick={() => setModel(m.id as any)}
+              onClick={() => setModel(m.id)}
               className={`btn ${model === m.id ? 'btn-primary' : 'btn-secondary'}`}
               style={{ fontSize: '12px', padding: '6px 12px' }}
             >

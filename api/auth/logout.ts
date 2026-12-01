@@ -1,7 +1,7 @@
 import { clearSessionCookie } from '../lib/auth';
-import type { ServerEnvironment } from '../lib/auth';
+import type { ApiRequest, ApiResponse, ServerEnvironment } from '../lib/auth';
 
-export default function handler(request: any, response: any, environment: ServerEnvironment = process.env) {
+export default function handler(request: ApiRequest, response: ApiResponse, environment: ServerEnvironment = process.env) {
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST');
     response.statusCode = 405;

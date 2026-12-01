@@ -1,4 +1,8 @@
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { SignJWT, jwtVerify } from 'jose';
+
+export type ApiRequest = IncomingMessage & { body?: unknown };
+export type ApiResponse = ServerResponse<IncomingMessage>;
 
 export interface AuthenticatedUser {
   id: string;
@@ -98,20 +102,43 @@ export const createOAuthCookies = (
 export const consumeOAuthCookies = (
   cookieHeader: string | undefined,
   environment: ServerEnvironment
-) => ({
-  state: getCookie(cookieHeader, OAUTH_STATE_COOKIE),
-  returnTo: safeReturnTo(getCookie(cookieHeader, OAUTH_RETURN_TO_COOKIE)),
-  clear: [
-    buildCookie(OAUTH_STATE_COOKIE, '', 0, environment),
-    buildCookie(OAUTH_RETURN_TO_COOKIE, '', 0, environment)
-  ]
-});
+) => {
+  const rawReturnTo = getCookie(cookieHeader, OAUTH_RETURN_TO_COOKIE);
+  let returnTo = '/';
+  if (rawReturnTo) {
+    try {
+      returnTo = safeReturnTo(decodeURIComponent(rawReturnTo));
+    } catch {
+      returnTo = '/';
+    }
+  }
+
+  return {
+    state: getCookie(cookieHeader, OAUTH_STATE_COOKIE),
+    returnTo,
+    clear: [
+      buildCookie(OAUTH_STATE_COOKIE, '', 0, environment),
+      buildCookie(OAUTH_RETURN_TO_COOKIE, '', 0, environment)
+    ]
+  };
+};
+
+const isSafeRelativePath = (candidate: string) => (
+  candidate.startsWith('/') &&
+  !candidate.startsWith('//') &&
+  !candidate.startsWith('/\\') &&
+  !/[\r\n]/.test(candidate)
+);
 
 export const safeReturnTo = (value: string | undefined) => {
   if (!value) return '/';
+  const trimmed = value.trim();
+  if (isSafeRelativePath(trimmed)) {
+    return trimmed;
+  }
   try {
-    const decoded = decodeURIComponent(value);
-    return decoded.startsWith('/') && !decoded.startsWith('//') ? decoded : '/';
+    const decoded = decodeURIComponent(trimmed);
+    return isSafeRelativePath(decoded) ? decoded : '/';
   } catch {
     return '/';
   }

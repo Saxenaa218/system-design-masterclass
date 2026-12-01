@@ -6,6 +6,7 @@ import googleSignInHandler from './api/auth/google'
 import googleCallbackHandler from './api/auth/google/callback'
 import currentUserHandler from './api/auth/me'
 import logoutHandler from './api/auth/logout'
+import quizProgressHandler from './api/quiz-progress'
 
 const readRequestBody = async (request: AsyncIterable<Uint8Array>) => {
   const chunks: Uint8Array[] = []
@@ -29,7 +30,9 @@ const appApiPlugin = (environment: Record<string, string>) => ({
               ? logoutHandler
               : pathname === '/api/ask-ai'
                 ? askAIHandler
-                : null
+                : pathname === '/api/quiz-progress'
+                  ? quizProgressHandler
+                  : null
 
       if (!handler) {
         next()
@@ -37,7 +40,7 @@ const appApiPlugin = (environment: Record<string, string>) => ({
       }
 
       void (async () => {
-        if (pathname === '/api/ask-ai') {
+        if ((pathname === '/api/ask-ai' || pathname === '/api/quiz-progress') && request.method === 'POST') {
           try {
             ;(request as typeof request & { body?: unknown }).body = await readRequestBody(request)
           } catch {

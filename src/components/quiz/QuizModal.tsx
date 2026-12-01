@@ -1,21 +1,37 @@
-import React, { useState } from 'react';
-import { QuizQuestion } from '../../types';
+import React, { useEffect, useRef, useState } from 'react';
+import { QuizQuestion, QuizSessionRecord } from '../../types';
 import confetti from 'canvas-confetti';
 import { CheckCircle2, XCircle, Award, ArrowRight, RotateCcw, Sparkles, X } from 'lucide-react';
 
 interface Props {
   questions: QuizQuestion[];
+  chapterId: number;
   chapterTitle: string;
   onClose: () => void;
   onMastered?: () => void;
+  onRecordAnswer?: (questionId: string, selectedIndex: number, isCorrect: boolean) => Promise<void>;
+  onRecordSession?: (session: QuizSessionRecord, masteredChapterId?: number) => Promise<void>;
 }
 
-export const QuizModal: React.FC<Props> = ({ questions, chapterTitle, onClose, onMastered }) => {
+export const QuizModal: React.FC<Props> = ({
+  questions,
+  chapterId,
+  chapterTitle,
+  onClose,
+  onMastered,
+  onRecordAnswer,
+  onRecordSession
+}) => {
   const [currentIdx, setCurrentIdx] = useState<number>(0);
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null);
   const [isAnswered, setIsAnswered] = useState<boolean>(false);
   const [score, setScore] = useState<number>(0);
   const [isFinished, setIsFinished] = useState<boolean>(false);
+  const startedAtRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    startedAtRef.current = Date.now();
+  }, []);
 
   if (questions.length === 0) {
     return (
@@ -33,11 +49,16 @@ export const QuizModal: React.FC<Props> = ({ questions, chapterTitle, onClose, o
 
   const handleSelectOption = (idx: number) => {
     if (isAnswered) return;
+    const isCorrect = idx === currentQ.correctIndex;
     setSelectedOpt(idx);
     setIsAnswered(true);
 
-    if (idx === currentQ.correctIndex) {
+    if (isCorrect) {
       setScore(prev => prev + 1);
+    }
+
+    if (onRecordAnswer) {
+      void onRecordAnswer(currentQ.id, idx, isCorrect);
     }
   };
 
@@ -47,17 +68,44 @@ export const QuizModal: React.FC<Props> = ({ questions, chapterTitle, onClose, o
       setSelectedOpt(null);
       setIsAnswered(false);
     } else {
+      const totalQuestions = questions.length;
+      const scorePercent = totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
+      const startedAt = startedAtRef.current ?? Date.now();
+      const durationSec = Math.max(1, Math.floor((Date.now() - startedAt) / 1000));
+      const passedMastery = scorePercent >= 75;
+
       setIsFinished(true);
-      confetti({
-        particleCount: 100,
-        spread: 70,
-        origin: { y: 0.6 }
-      });
-      if (onMastered) onMastered();
+      if (scorePercent >= 70) {
+        confetti({
+          particleCount: 100,
+          spread: 70,
+          origin: { y: 0.6 }
+        });
+      }
+
+      if (onRecordSession) {
+        void onRecordSession(
+          {
+            id: `sess-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            mode: 'chapter',
+            label: chapterTitle,
+            totalQuestions,
+            correctCount: score,
+            scorePercent,
+            durationSec,
+            chapterIds: [chapterId],
+            completedAt: new Date().toISOString()
+          },
+          passedMastery ? chapterId : undefined
+        );
+      } else if (passedMastery && onMastered) {
+        onMastered();
+      }
     }
   };
 
   const handleRestart = () => {
+    startedAtRef.current = Date.now();
     setCurrentIdx(0);
     setSelectedOpt(null);
     setIsAnswered(false);
@@ -100,19 +148,21 @@ export const QuizModal: React.FC<Props> = ({ questions, chapterTitle, onClose, o
               {currentQ.options.map((opt, idx) => {
                 const isSelected = selectedOpt === idx;
                 const isCorrect = idx === currentQ.correctIndex;
-                let bg = 'rgba(255,255,255,0.03)';
+                let bg = 'var(--bg-surface)';
                 let border = '1px solid var(--border-glass)';
-                let text = '#f8fafc';
+                let text = 'var(--text-primary)';
 
                 if (isAnswered) {
                   if (isCorrect) {
-                    bg = 'rgba(16, 185, 129, 0.15)';
-                    border = '1px solid #10b981';
-                    text = '#34d399';
+                    bg = 'rgba(16, 185, 129, 0.14)';
+                    border = '1px solid var(--signal-emerald)';
+                    text = 'var(--signal-emerald)';
                   } else if (isSelected) {
-                    bg = 'rgba(244, 63, 94, 0.15)';
-                    border = '1px solid #f43f5e';
-                    text = '#fb7185';
+                    bg = 'rgba(244, 63, 94, 0.14)';
+                    border = '1px solid var(--signal-rose)';
+                    text = 'var(--signal-rose)';
+                  } else {
+                    text = 'var(--text-muted)';
                   }
                 }
 
@@ -135,8 +185,8 @@ export const QuizModal: React.FC<Props> = ({ questions, chapterTitle, onClose, o
                     }}
                   >
                     <span>{opt}</span>
-                    {isAnswered && isCorrect && <CheckCircle2 size={16} color="#10b981" />}
-                    {isAnswered && isSelected && !isCorrect && <XCircle size={16} color="#f43f5e" />}
+                    {isAnswered && isCorrect && <CheckCircle2 size={16} color="var(--signal-emerald)" />}
+                    {isAnswered && isSelected && !isCorrect && <XCircle size={16} color="var(--signal-rose)" />}
                   </div>
                 );
               })}

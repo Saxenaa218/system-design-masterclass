@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { Plus, Trash2, RefreshCw, Layers, ShieldCheck, Database } from 'lucide-react';
 
 interface ServerNode {
@@ -63,7 +63,7 @@ export const ConsistentHashingVisualizer: React.FC = () => {
   }, [nodes, vnodesCount]);
 
   // Map key clockwise to the next node token
-  const getKeyAssignment = (keyAngle: number) => {
+  const getKeyAssignment = useCallback((keyAngle: number) => {
     if (ringTokens.length === 0) return null;
     for (const token of ringTokens) {
       if (token.angle >= keyAngle) {
@@ -71,7 +71,7 @@ export const ConsistentHashingVisualizer: React.FC = () => {
       }
     }
     return ringTokens[0]; // Wrap around to 0
-  };
+  }, [ringTokens]);
 
   const handleAddNode = () => {
     if (nodes.length >= 6) return;
@@ -117,7 +117,7 @@ export const ConsistentHashingVisualizer: React.FC = () => {
       }
     });
     return map;
-  }, [nodes, keys, ringTokens]);
+  }, [nodes, keys, getKeyAssignment]);
 
   const centerX = 200;
   const centerY = 200;
